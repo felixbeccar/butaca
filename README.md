@@ -1,36 +1,41 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Butaca
 
-## Getting Started
+Household watch tracker for Felix and Ceci: what we've watched, what's next, and where it's streaming in Spain.
 
-First, run the development server:
+## Phase 1 (this)
+
+- Instant search (TMDB) with Spanish availability; our services highlighted
+- Watchlist / watching / watched / dropped, 4-level ratings, "also for partner"
+- **Tonight**: our lists filtered to what's on Netflix, Prime Video, Apple TV and Movistar Plus+
+- Netflix history import (both CSV formats, per profile) + quick rating queue
+- Installable on iPhone (Safari → Share → Add to Home Screen)
+
+## Stack
+
+Next.js 16 (App Router, Cache Components), Tailwind 4, Drizzle + libSQL (local SQLite file, Turso in production), TMDB API.
+
+## Run locally
 
 ```bash
+cp .env.example .env.local   # fill in values; TMDB_MOCK=1 works offline
+npm install
+npm run db:push
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Deploy (Vercel + Turso, both free tiers)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. TMDB: create an account, request an API key at themoviedb.org/settings/api, copy the **API Read Access Token** → `TMDB_TOKEN`.
+2. Turso: `turso db create butaca`, then `turso db show --url butaca` → `DATABASE_URL`, `turso db tokens create butaca` → `DATABASE_AUTH_TOKEN`.
+3. Push the schema: `DATABASE_URL=... DATABASE_AUTH_TOKEN=... npm run db:push`.
+4. Vercel: import the repo, set `TMDB_TOKEN`, `DATABASE_URL`, `DATABASE_AUTH_TOKEN`, `APP_PASSWORD`, `SESSION_SECRET` (`openssl rand -base64 32`).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Roadmap
 
-## Learn More
+2. Email-in: forward a message or screenshot to an address; Claude extracts the title and adds it to the sender's list.
+3. AI recommendations from ratings, filtered to our services.
+4. Google TV app with per-title deep links into each service.
 
-To learn more about Next.js, take a look at the following resources:
+## Scripts
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`npm test` (parser tests) · `npm run typecheck` · `npm run lint` · `npm run build`
