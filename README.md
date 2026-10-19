@@ -19,16 +19,18 @@ Next.js 16 (App Router, Cache Components), Tailwind 4, Drizzle + libSQL (local S
 ```bash
 cp .env.example .env.local   # fill in values; TMDB_MOCK=1 works offline
 npm install
-npm run db:push
+npm run db:migrate
 npm run dev
 ```
 
 ## Deploy (Vercel + Turso, both free tiers)
 
-1. TMDB: create an account, request an API key at themoviedb.org/settings/api, copy the **API Read Access Token** → `TMDB_TOKEN`.
-2. Turso: `turso db create butaca`, then `turso db show --url butaca` → `DATABASE_URL`, `turso db tokens create butaca` → `DATABASE_AUTH_TOKEN`.
-3. Push the schema: `DATABASE_URL=... DATABASE_AUTH_TOKEN=... npm run db:push`.
-4. Vercel: import the repo, set `TMDB_TOKEN`, `DATABASE_URL`, `DATABASE_AUTH_TOKEN`, `APP_PASSWORD`, `SESSION_SECRET` (`openssl rand -base64 32`).
+1. Vercel: **Add New → Project**, import `felixbeccar/butaca`.
+2. Database: in the Vercel project, **Storage → Turso** (Marketplace). It sets `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` for you. Alternatively create a DB at turso.tech and set `DATABASE_URL` / `DATABASE_AUTH_TOKEN`.
+3. Environment variables: `TMDB_TOKEN`, `APP_PASSWORD`, `SESSION_SECRET` (any random 32+ characters).
+4. Deploy. Migrations run automatically at build time.
+
+Schema changes: edit `src/db/schema.ts`, run `npm run db:generate`, commit the new file in `drizzle/`.
 
 ## Roadmap
 
