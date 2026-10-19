@@ -27,7 +27,7 @@ export function TitleActions(props: {
 }) {
   const { titleId, partnerName } = props;
   const [pending, start] = useTransition();
-  const [together, setTogether] = useState(false);
+  const [together, setTogether] = useState(true);
   const [state, setOptimistic] = useOptimistic({ status: props.status, rating: props.rating });
   const [showNote, setShowNote] = useState(!!(props.note || props.recommendedBy));
 
@@ -89,7 +89,7 @@ export function TitleActions(props: {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <label className="flex cursor-pointer items-center gap-2 text-sm text-muted">
           <input type="checkbox" checked={together} onChange={(e) => setTogether(e.target.checked)} className="h-4 w-4 accent-[var(--accent)]" />
-          Also for {partnerName}
+          Together with {partnerName}
         </label>
         <div className="flex items-center gap-3">
           {pending && <span className="text-xs text-muted">Saving…</span>}

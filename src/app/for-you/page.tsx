@@ -29,7 +29,7 @@ export default function ForYouPage({ searchParams }: PageProps<"/for-you">) {
 
 async function ForYou({ searchParams }: { searchParams: Promise<{ who?: string }> }) {
   const [me, params] = await Promise.all([getUserId(), searchParams]);
-  const scope: Scope = params.who === "both" ? "both" : "me";
+  const scope: Scope = params.who === "me" ? "me" : "both";
   const [saved, myIds, unrated] = await Promise.all([getSavedRecs(me, scope), getMyServiceIds(), countUnrated(me)]);
 
   const picks = saved
@@ -52,8 +52,8 @@ async function ForYou({ searchParams }: { searchParams: Promise<{ who?: string }
           params={params}
           name="who"
           options={[
-            { value: "me", label: "Just me" },
             { value: "both", label: `With ${otherUser(me).name}` },
+            { value: "me", label: "Just me" },
           ]}
         />
         <Link href="/rate" className="text-sm text-muted underline underline-offset-2">

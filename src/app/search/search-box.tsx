@@ -104,7 +104,7 @@ function ResultRow({ hit }: { hit: SearchHit }) {
           disabled={pending}
           onClick={() =>
             start(async () => {
-              await setStatus(hit.id, "watchlist");
+              await setStatus(hit.id, "watchlist", true);
               setAdded("watchlist");
             })
           }

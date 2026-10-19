@@ -34,7 +34,7 @@ async function Library({ searchParams }: { searchParams: Promise<Params> }) {
   const [me, params] = await Promise.all([getUserId(), searchParams]);
   const status = (STATUS_OPTIONS.some((o) => o.value === params.status) ? params.status : "watchlist") as Status;
   const partner = otherUser(me);
-  const who = params.who === "partner" ? [partner.id] : params.who === "both" ? HOUSEHOLD.map((u) => u.id) : [me];
+  const who = params.who === "me" ? [me] : params.who === "partner" ? [partner.id] : HOUSEHOLD.map((u) => u.id);
 
   const [entries, myIds] = await Promise.all([listEntries(who, [status]), getMyServiceIds()]);
   let rows = entries;
@@ -58,9 +58,9 @@ async function Library({ searchParams }: { searchParams: Promise<Params> }) {
           params={params}
           name="who"
           options={[
+            { value: "both", label: "Both" },
             { value: "me", label: "Mine" },
             { value: "partner", label: partner.name },
-            { value: "both", label: "Both" },
           ]}
         />
         <FilterChips basePath="/library" params={params} name="type" options={[{ value: "all", label: "All" }, { value: "movie", label: "Movies" }, { value: "tv", label: "Series" }]} />
