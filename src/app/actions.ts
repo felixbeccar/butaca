@@ -6,7 +6,7 @@ import { refresh } from "next/cache";
 import { STATUSES, type Rating, type Status } from "@/db/schema";
 import { checkPassword, getUserId, SESSION_COOKIE, sessionValue } from "@/lib/auth";
 import { HOUSEHOLD, otherUser, type UserId } from "@/lib/config";
-import { deleteEntry, ensureTitle, ensureUsers, entriesForTitle, parseTitleKey, setSetting, upsertEntry } from "@/lib/data";
+import { deleteEntry, ensureTitle, ensureUsers, entriesForTitle, parseTitleKey, setSetting, setUserEmails, upsertEntry } from "@/lib/data";
 import { matchTitle } from "@/lib/match";
 import type { ImportItem } from "@/lib/netflix";
 import { generateRecs } from "@/lib/recs";
@@ -144,4 +144,16 @@ export async function generateRecommendations(
   }
   refresh();
   return null;
+}
+
+export async function saveForwardingAddresses(_prev: string | null, form: FormData): Promise<string | null> {
+  const me = await getUserId();
+  const addrs = String(form.get("emails") ?? "")
+    .split(/[\s,;]+/)
+    .map((a) => a.trim().toLowerCase())
+    .filter(Boolean);
+  if (addrs.some((a) => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a))) return "One of those doesn't look like an email address";
+  await setUserEmails(me, addrs);
+  refresh();
+  return "Saved";
 }

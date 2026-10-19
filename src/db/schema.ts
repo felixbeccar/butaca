@@ -83,3 +83,24 @@ export const settings = sqliteTable("settings", {
 
 export type Title = typeof titles.$inferSelect;
 export type Entry = typeof entries.$inferSelect;
+
+// Emails forwarded to the inbound address. id is the provider's email id, so
+// webhook retries are idempotent.
+export const inboundEmails = sqliteTable("inbound_emails", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").references(() => users.id),
+  from: text("from").notNull(),
+  subject: text("subject"),
+  status: text("status", { enum: ["processing", "done", "ignored", "failed"] }).notNull(),
+  result: text("result", { mode: "json" }).$type<InboundResult>(),
+  createdAt: integer("created_at", { mode: "timestamp" })
+    .notNull()
+    .default(sql`(unixepoch())`),
+});
+
+export type InboundResult = {
+  added: { id: string; title: string; year: number | null; services: string[] }[];
+  alreadyHad: { id: string; title: string }[];
+  notFound: string[];
+  error?: string;
+};

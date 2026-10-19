@@ -190,3 +190,14 @@ export async function setSetting(key: string, value: unknown) {
 export async function getMyServiceIds() {
   return getSetting<number[]>("services");
 }
+
+// --- forwarding addresses (stored comma separated on the user row) ---
+
+export async function getUserEmails(userId: string): Promise<string[]> {
+  const row = await db.query.users.findFirst({ where: eq(users.id, userId) });
+  return (row?.email ?? "").split(",").map((a) => a.trim()).filter(Boolean);
+}
+
+export async function setUserEmails(userId: string, emails: string[]) {
+  await db.update(users).set({ email: emails.join(",") || null }).where(eq(users.id, userId));
+}

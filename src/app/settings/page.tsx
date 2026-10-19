@@ -7,6 +7,7 @@ import { REGION, userName } from "@/lib/config";
 import { getMyServiceIds } from "@/lib/data";
 import { isMyService } from "@/lib/services";
 import { listRegionProviders } from "@/lib/tmdb";
+import { Forwarding } from "./forwarding";
 import { ServicesForm } from "./services-form";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -18,6 +19,12 @@ export default function SettingsPage() {
       <Suspense fallback={<div className="h-40 animate-pulse rounded-2xl bg-surface" />}>
         <Account />
       </Suspense>
+      <section className="space-y-3">
+        <h2 className="text-sm font-semibold uppercase tracking-wider text-muted">Forward to add</h2>
+        <Suspense fallback={<div className="h-32 animate-pulse rounded-2xl bg-surface" />}>
+          <Forwarding />
+        </Suspense>
+      </section>
       <section className="space-y-3">
         <h2 className="text-sm font-semibold uppercase tracking-wider text-muted">Import</h2>
         <Link href="/import" className="flex items-center justify-between rounded-2xl border border-line bg-surface px-4 py-3 hover:border-accent">
