@@ -9,6 +9,7 @@ import { HOUSEHOLD, otherUser, type UserId } from "@/lib/config";
 import { deleteEntry, ensureTitle, ensureUsers, entriesForTitle, parseTitleKey, setSetting, upsertEntry } from "@/lib/data";
 import { matchTitle } from "@/lib/match";
 import type { ImportItem } from "@/lib/netflix";
+import { generateRecs } from "@/lib/recs";
 
 export async function login(_prev: string | null, form: FormData): Promise<string | null> {
   const userId = String(form.get("user"));
@@ -124,4 +125,23 @@ export async function importBatch(items: ImportItem[], forUser: UserId): Promise
     }),
   );
   return result;
+}
+
+export async function generateRecommendations(
+  _prev: string | null,
+  form: FormData,
+): Promise<string | null> {
+  const me = await getUserId();
+  const scope = form.get("scope") === "both" ? "both" : "me";
+  const mood = String(form.get("mood") ?? "").slice(0, 300);
+  try {
+    await generateRecs(me, scope, mood);
+  } catch (err) {
+    console.error("recommendations failed", err);
+    return err instanceof Error && err.message.startsWith("No candidates")
+      ? err.message
+      : "Couldn't generate recommendations. Try again in a minute.";
+  }
+  refresh();
+  return null;
 }

@@ -2,6 +2,7 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { HOUSEHOLD, type UserId } from "./config";
 
 export const SESSION_COOKIE = "butaca_session";
@@ -42,5 +43,8 @@ export async function getUserId(): Promise<UserId> {
   const value = (await cookies()).get(SESSION_COOKIE)?.value;
   const userId = verifySession(value);
   if (!userId) redirect("/login");
+  // Everything after auth is per-request data (DB, cache TTLs using the clock),
+  // so stop prefetch prerendering here.
+  await connection();
   return userId;
 }

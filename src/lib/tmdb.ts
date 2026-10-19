@@ -178,3 +178,30 @@ export async function listRegionProviders(): Promise<Provider[]> {
     .sort((a, b) => a.priority - b.priority)
     .map(({ id, name, logo }) => ({ id, name, logo }));
 }
+
+// Titles TMDB considers similar to one we liked.
+export async function getRecommendations(mediaType: MediaType, id: number): Promise<SearchResult[]> {
+  const data = await tmdbFetch<{ results: RawResult[] }>(`/${mediaType}/${id}/recommendations`, {
+    language: LANGUAGE,
+  });
+  return data.results.map((r) => toResult(r, mediaType));
+}
+
+// Well-rated titles streaming on the given subscription providers in our region.
+export async function discoverOnProviders(
+  mediaType: MediaType,
+  providerIds: number[],
+  page = 1,
+): Promise<SearchResult[]> {
+  if (providerIds.length === 0) return [];
+  const data = await tmdbFetch<{ results: RawResult[] }>(`/discover/${mediaType}`, {
+    language: LANGUAGE,
+    watch_region: REGION,
+    with_watch_providers: providerIds.join("|"),
+    with_watch_monetization_types: "flatrate",
+    sort_by: "vote_average.desc",
+    "vote_count.gte": mediaType === "movie" ? "800" : "300",
+    page: String(page),
+  });
+  return data.results.map((r) => toResult(r, mediaType));
+}

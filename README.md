@@ -8,6 +8,7 @@ Household watch tracker for Felix and Ceci: what we've watched, what's next, and
 - Watchlist / watching / watched / dropped, 4-level ratings, "also for partner"
 - **Tonight**: our lists filtered to what's on Netflix, Prime Video, Apple TV and Movistar Plus+
 - Netflix history import (both CSV formats, per profile) + quick rating queue
+- **For you**: Claude picks ~10 titles on our services from ratings + notes, optional mood, just me or both of us
 - Installable on iPhone (Safari → Share → Add to Home Screen)
 
 ## Stack
@@ -27,7 +28,7 @@ npm run dev
 
 1. Vercel: **Add New → Project**, import `felixbeccar/butaca`.
 2. Database: in the Vercel project, **Storage → Turso** (Marketplace). It sets `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` for you. Alternatively create a DB at turso.tech and set `DATABASE_URL` / `DATABASE_AUTH_TOKEN`.
-3. Environment variables: `TMDB_TOKEN`, `APP_PASSWORD`, `SESSION_SECRET` (any random 32+ characters).
+3. Environment variables: `TMDB_TOKEN`, `APP_PASSWORD`, `SESSION_SECRET` (any random 32+ characters), `ANTHROPIC_API_KEY` (for recommendations).
 4. Deploy. Migrations run automatically at build time.
 
 Schema changes: edit `src/db/schema.ts`, run `npm run db:generate`, commit the new file in `drizzle/`.
@@ -35,7 +36,6 @@ Schema changes: edit `src/db/schema.ts`, run `npm run db:generate`, commit the n
 ## Roadmap
 
 2. Email-in: forward a message or screenshot to an address; Claude extracts the title and adds it to the sender's list.
-3. AI recommendations from ratings, filtered to our services.
 4. Google TV app with per-title deep links into each service.
 
 ## Scripts

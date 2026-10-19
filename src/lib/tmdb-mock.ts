@@ -84,6 +84,16 @@ export function mockTmdb(path: string, params: Record<string, string>): unknown 
       "watch/providers": providersOf(f),
     };
   }
+  if ((m = path.match(/^\/(movie|tv)\/(\d+)\/recommendations$/))) {
+    return { results: FIXTURES.filter((f) => f.type === m![1] && f.id !== Number(m![2])).map(raw) };
+  }
+  if ((m = path.match(/^\/discover\/(movie|tv)$/))) {
+    const ids = (params.with_watch_providers ?? "").split("|").map(Number);
+    if (params.page !== "1") return { results: [] };
+    return {
+      results: FIXTURES.filter((f) => f.type === m![1] && f.providers.some((p) => ids.includes(p.provider_id))).map(raw),
+    };
+  }
   if (path.startsWith("/watch/providers/")) {
     return { results: Object.values(P).map((p, i) => ({ ...p, display_priorities: { ES: i } })) };
   }

@@ -12,7 +12,13 @@ export function isMyService(p: Provider, myIds: number[] | null) {
 export function splitProviders(providers: Provider[] | null, myIds: number[] | null) {
   const mine: Provider[] = [];
   const other: Provider[] = [];
-  for (const p of providers ?? []) (isMyService(p, myIds) ? mine : other).push(p);
+  const seen = new Set<string>();
+  for (const p of providers ?? []) {
+    const label = serviceStyle(p.name).label;
+    if (seen.has(label)) continue;
+    seen.add(label);
+    (isMyService(p, myIds) ? mine : other).push(p);
+  }
   return { mine, other };
 }
 
