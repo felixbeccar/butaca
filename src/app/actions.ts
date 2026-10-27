@@ -10,6 +10,7 @@ import { deleteEntry, ensureTitle, ensureUsers, entriesForTitle, parseTitleKey, 
 import { matchTitle } from "@/lib/match";
 import type { ImportItem } from "@/lib/netflix";
 import { generateRecs } from "@/lib/recs";
+import { approvePairing, normalizeCode } from "@/lib/pairing";
 
 export async function login(_prev: string | null, form: FormData): Promise<string | null> {
   const userId = String(form.get("user"));
@@ -156,4 +157,11 @@ export async function saveForwardingAddresses(_prev: string | null, form: FormDa
   await setUserEmails(me, addrs);
   refresh();
   return "Saved";
+}
+
+export async function approveTv(_prev: string | null, form: FormData): Promise<string | null> {
+  const me = await getUserId();
+  const code = normalizeCode(String(form.get("code") ?? ""));
+  if (code.length !== 6) return "Enter the 6-character code shown on the TV";
+  return (await approvePairing(code, me)) ? "ok" : "That code has expired. Restart the app on the TV for a new one.";
 }

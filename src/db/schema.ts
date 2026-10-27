@@ -39,7 +39,13 @@ export const titles = sqliteTable("titles", {
   providersLink: text("providers_link"),
   detailsUpdatedAt: integer("details_updated_at", { mode: "timestamp" }),
   providersUpdatedAt: integer("providers_updated_at", { mode: "timestamp" }),
+  // Per-service links that open the title directly in each app (Watchmode).
+  links: text("links", { mode: "json" }).$type<ServiceLink[]>(),
+  linksUpdatedAt: integer("links_updated_at", { mode: "timestamp" }),
 });
+
+export type ServiceKey = "netflix" | "prime" | "apple" | "movistar";
+export type ServiceLink = { service: ServiceKey; name: string; url: string };
 
 export const STATUSES = ["watchlist", "watching", "watched", "dropped"] as const;
 export type Status = (typeof STATUSES)[number];
@@ -104,3 +110,11 @@ export type InboundResult = {
   notFound: string[];
   error?: string;
 };
+
+// One-time codes that let a TV sign in by scanning a QR code on a phone.
+export const tvPairings = sqliteTable("tv_pairings", {
+  code: text("code").primaryKey(),
+  status: text("status", { enum: ["pending", "approved", "claimed"] }).notNull(),
+  userId: text("user_id").references(() => users.id),
+  expiresAt: integer("expires_at", { mode: "timestamp" }).notNull(),
+});

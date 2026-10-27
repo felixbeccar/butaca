@@ -1,4 +1,4 @@
-import type { Provider } from "@/db/schema";
+import type { Provider, ServiceKey } from "@/db/schema";
 
 // Used until the household picks services explicitly in Settings.
 const DEFAULT_SERVICE_PATTERNS = [/netflix/i, /prime video/i, /^apple tv/i, /movistar/i];
@@ -41,5 +41,15 @@ export function serviceSearchUrl(name: string, title: string): string | null {
   if (/prime video/i.test(name)) return `https://www.primevideo.com/search/ref=atv_nb_sr?phrase=${q}`;
   if (/apple tv/i.test(name)) return `https://tv.apple.com/es/search?term=${q}`;
   if (/movistar/i.test(name)) return `https://ver.movistarplus.es/busqueda/?q=${q}`;
+  return null;
+}
+
+// Which of our four apps a provider name refers to (null for anything else).
+export function serviceKey(name: string): ServiceKey | null {
+  if (/channel/i.test(name)) return null;
+  if (/netflix/i.test(name)) return "netflix";
+  if (/prime video/i.test(name)) return "prime";
+  if (/^apple tv/i.test(name)) return "apple";
+  if (/movistar/i.test(name)) return "movistar";
   return null;
 }

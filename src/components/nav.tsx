@@ -17,7 +17,7 @@ export function Nav() {
 
 // Rendered without a pathname in the static shell, then hydrated with it.
 export function NavBar({ pathname }: { pathname: string | null }) {
-  if (pathname === "/login") return null;
+  if (pathname === "/login" || pathname?.startsWith("/tv")) return null;
   const active = (href: string) => (href === "/" ? pathname === "/" : !!pathname?.startsWith(href));
 
   return (

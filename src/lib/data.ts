@@ -55,7 +55,7 @@ export async function ensureTitle(mediaType: MediaType, tmdbId: number): Promise
   try {
     const row = rowFromDetails(await getDetails(mediaType, tmdbId), now);
     await db.insert(titles).values(row).onConflictDoUpdate({ target: titles.id, set: row });
-    return row;
+    return { ...row, links: existing?.links ?? null, linksUpdatedAt: existing?.linksUpdatedAt ?? null };
   } catch (err) {
     if (existing) return existing; // serve stale rather than fail
     throw err;

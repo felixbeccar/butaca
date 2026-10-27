@@ -10,6 +10,7 @@ Household watch tracker for Felix and Ceci: what we've watched, what's next, and
 - Netflix history import (both CSV formats, per profile) + quick rating queue
 - **For you**: Claude picks ~10 titles on our services from ratings + notes, optional mood, just me or both of us
 - **Forward to add**: email a recommendation, link or screenshot to the inbound address; Claude extracts the titles, they're added to both lists ("solo" in the subject for just the sender) and you get a reply with where each one streams
+- **TV app** (Google TV): watchlist, continue watching and picks on the TV; OK opens the title in Netflix / Prime / Apple TV / Movistar+. Signs in by scanning a QR code
 - Installable on iPhone (Safari → Share → Add to Home Screen)
 
 ## Stack
@@ -41,9 +42,18 @@ Schema changes: edit `src/db/schema.ts`, run `npm run db:generate`, commit the n
 3. Vercel env: `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `INBOUND_ADDRESS`, `APP_URL`.
 4. Each person adds the addresses they forward from in Settings. Mail from anyone else is ignored.
 
+## TV app
+
+`tv-app/` is a small Android TV shell (plain Java, no Gradle) around the `/tv` page. It exposes `window.ButacaTV.open(service, url, title)` to launch streaming apps and routes the Back button to the page.
+
+- Build: `tv-app/build.sh` (downloads a minimal toolchain on first run, outputs `public/tv.apk`). Bump `tv-app/version.txt` for each release.
+- Install: on the TV, enable developer options and unknown sources for the Downloader app, then download `https://butaca.felixventures.ai/tv.apk`.
+- Sign-in: the TV shows a QR code; scanning it opens `/pair` on a signed-in phone.
+- Direct links come from Watchmode (`WATCHMODE_API_KEY`); without it, Play opens the app's home screen.
+- Signing key: `tv-app/keystore/butaca.p12` is not in git. Updates must be signed with the same key, so keep a copy.
+
 ## Roadmap
 
-4. Google TV app with per-title deep links into each service.
 
 ## Scripts
 

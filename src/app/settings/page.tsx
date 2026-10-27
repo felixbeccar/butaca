@@ -26,6 +26,18 @@ export default function SettingsPage() {
         </Suspense>
       </section>
       <section className="space-y-3">
+        <h2 className="text-sm font-semibold uppercase tracking-wider text-muted">TV</h2>
+        <div className="space-y-2 rounded-2xl border border-line bg-surface p-4 text-sm">
+          <p>
+            Install on Google TV with the Downloader app: <span className="font-mono text-accent">butaca.felixventures.ai/tv.apk</span>
+          </p>
+          <p className="text-muted">
+            The TV shows a QR code the first time. Scan it, or open{" "}
+            <Link href="/pair" className="text-text underline underline-offset-2">Connect a TV</Link> and type the code.
+          </p>
+        </div>
+      </section>
+      <section className="space-y-3">
         <h2 className="text-sm font-semibold uppercase tracking-wider text-muted">Import</h2>
         <Link href="/import" className="flex items-center justify-between rounded-2xl border border-line bg-surface px-4 py-3 hover:border-accent">
           <span>Netflix viewing history</span>

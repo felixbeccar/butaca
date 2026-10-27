@@ -1,0 +1,28 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { getUserId } from "@/lib/auth";
+import { ensureTitle, getMyServiceIds, parseTitleKey } from "@/lib/data";
+import { getServiceLinks } from "@/lib/deeplinks";
+import { serviceKey, splitProviders } from "@/lib/services";
+import type { ServiceKey } from "@/db/schema";
+
+export type TvLink = { service: ServiceKey; name: string; url: string | null };
+
+// Play targets for a title: one per service of ours that has it, with a
+// direct link when we know one.
+export async function GET(request: NextRequest) {
+  await getUserId();
+  const key = parseTitleKey(request.nextUrl.searchParams.get("id") ?? "");
+  if (!key) return NextResponse.json({ links: [] }, { status: 400 });
+
+  const title = await ensureTitle(key.mediaType, key.tmdbId);
+  const [direct, myIds] = await Promise.all([getServiceLinks(title), getMyServiceIds()]);
+  const { mine } = splitProviders(title.providers, myIds);
+
+  const links: TvLink[] = [];
+  for (const p of mine) {
+    const service = serviceKey(p.name);
+    if (!service || links.some((l) => l.service === service)) continue;
+    links.push({ service, name: p.name, url: direct.find((d) => d.service === service)?.url ?? null });
+  }
+  return NextResponse.json({ links, title: title.title });
+}
