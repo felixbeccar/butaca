@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getUserId } from "@/lib/auth";
 import { ensureTitle, entriesForTitles, getMyServiceIds, titleKey } from "@/lib/data";
-import { splitProviders } from "@/lib/services";
+import { splitProviders, titleProviders } from "@/lib/services";
 import { searchMulti } from "@/lib/tmdb";
 
 export type SearchHit = {
@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
 
   const hits: SearchHit[] = top.map((r, i) => {
     const t = enriched[i];
-    const split = t ? splitProviders(t.providers, myIds) : null;
+    const split = t ? splitProviders(titleProviders(t), myIds) : null;
     const id = ids[i];
     return {
       id,

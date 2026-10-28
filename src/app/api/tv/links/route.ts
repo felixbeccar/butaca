@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getUserId } from "@/lib/auth";
 import { ensureTitle, getMyServiceIds, parseTitleKey } from "@/lib/data";
 import { getServiceLinks } from "@/lib/deeplinks";
-import { serviceKey, splitProviders } from "@/lib/services";
+import { serviceKey, splitProviders, titleProviders } from "@/lib/services";
 import type { ServiceKey } from "@/db/schema";
 
 export type TvLink = { service: ServiceKey; name: string; url: string | null };
@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
 
   const title = await ensureTitle(key.mediaType, key.tmdbId);
   const [direct, myIds] = await Promise.all([getServiceLinks(title), getMyServiceIds()]);
-  const { mine } = splitProviders(title.providers, myIds);
+  const { mine } = splitProviders(titleProviders(title), myIds);
 
   const links: TvLink[] = [];
   for (const p of mine) {

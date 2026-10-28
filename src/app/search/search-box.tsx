@@ -43,7 +43,7 @@ export function SearchBox() {
 
   return (
     <div className="space-y-5">
-      <div className="sticky top-0 z-20 -mx-4 bg-bg/90 px-4 py-2 backdrop-blur sm:top-14 sm:-mx-6 sm:px-6">
+      <div className="sticky top-0 z-20 -mx-4 bg-bg/90 px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur sm:top-14 sm:-mx-6 sm:px-6 sm:pt-2">
         <div className="relative">
           <svg viewBox="0 0 24 24" className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" fill="none" stroke="currentColor" strokeWidth={2}>
             <path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm9 16-4.35-4.35" strokeLinecap="round" />

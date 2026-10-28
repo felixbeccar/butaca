@@ -5,7 +5,7 @@ import { getUserId } from "@/lib/auth";
 import { HOUSEHOLD, otherUser } from "@/lib/config";
 import { countUnrated, ensureTitle, getMyServiceIds, parseTitleKey } from "@/lib/data";
 import { getSavedRecs, type Scope } from "@/lib/recs";
-import { splitProviders } from "@/lib/services";
+import { splitProviders, titleProviders } from "@/lib/services";
 import { FilterChips } from "@/components/filter-chips";
 import { Poster } from "@/components/poster";
 import { ServiceBadges } from "@/components/service-badges";
@@ -68,7 +68,7 @@ async function ForYou({ searchParams }: { searchParams: Promise<{ who?: string }
           {saved.summary && <p className="text-sm italic text-muted">{saved.summary}</p>}
           <ul className="space-y-3">
             {picks.map((p) => {
-              const { mine } = splitProviders(p.title.providers, myIds);
+              const { mine } = splitProviders(titleProviders(p.title), myIds);
               return (
                 <li key={p.id} className="flex gap-3 rounded-2xl border border-line bg-surface p-3">
                   <Link href={titleHref(p.id)} className="w-20 shrink-0 sm:w-24">

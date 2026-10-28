@@ -4,7 +4,7 @@ import { getUserId } from "@/lib/auth";
 import { HOUSEHOLD } from "@/lib/config";
 import { ensureTitle, getMyServiceIds, listEntries, parseTitleKey, refreshStaleProviders } from "@/lib/data";
 import { getSavedRecs } from "@/lib/recs";
-import { splitProviders } from "@/lib/services";
+import { splitProviders, titleProviders } from "@/lib/services";
 import type { Title } from "@/db/schema";
 import { TvApp, type TvItem, type TvRow } from "./tv-app";
 
@@ -19,7 +19,7 @@ export default function TvPage() {
 }
 
 function toItem(t: Title, myIds: number[] | null, extra: Partial<TvItem> = {}): TvItem {
-  const { mine } = splitProviders(t.providers, myIds);
+  const { mine } = splitProviders(titleProviders(t), myIds);
   return {
     id: t.id,
     title: t.title,

@@ -37,6 +37,8 @@ export const titles = sqliteTable("titles", {
   // Flatrate (subscription) providers in the configured region.
   providers: text("providers", { mode: "json" }).$type<Provider[]>(),
   providersLink: text("providers_link"),
+  // Services we've confirmed by hand when TMDB's data is missing or late.
+  manualProviders: text("manual_providers", { mode: "json" }).$type<Provider[]>(),
   detailsUpdatedAt: integer("details_updated_at", { mode: "timestamp" }),
   providersUpdatedAt: integer("providers_updated_at", { mode: "timestamp" }),
   // Per-service links that open the title directly in each app (Watchmode).

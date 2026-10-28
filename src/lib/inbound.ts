@@ -6,7 +6,7 @@ import { HOUSEHOLD, otherUser, type UserId } from "./config";
 import { ensureTitle, entriesForTitle, getMyServiceIds, upsertEntry } from "./data";
 import { extractTitles, type ExtractImage } from "./extract";
 import { matchTitle } from "./match";
-import { splitProviders } from "./services";
+import { splitProviders, titleProviders } from "./services";
 
 export type InboundMessage = {
   id: string;
@@ -91,7 +91,7 @@ export async function processInbound(msg: InboundMessage): Promise<{ userId: Use
         result.alreadyHad.push({ id: title.id, title: title.title });
         continue;
       }
-      const { mine: on } = splitProviders(title.providers, myIds);
+      const { mine: on } = splitProviders(titleProviders(title), myIds);
       result.added.push({ id: title.id, title: title.title, year: title.year, services: on.map((p) => p.name) });
     }
 

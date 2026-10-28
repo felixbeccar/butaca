@@ -21,7 +21,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Suspense fallback={<NavBar pathname={null} />}>
           <Nav />
         </Suspense>
-        <main className="mx-auto w-full max-w-6xl px-4 pb-28 pt-4 sm:px-6 sm:pb-12 sm:pt-20">{children}</main>
+        <main className="mx-auto w-full max-w-6xl px-4 pb-28 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6 sm:pb-12 sm:pt-20">{children}</main>
       </body>
     </html>
   );

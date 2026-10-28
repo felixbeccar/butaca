@@ -1,9 +1,10 @@
 import "server-only";
 import { and, eq, inArray, desc, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { entries, settings, titles, users, type Entry, type Status, type Title } from "@/db/schema";
+import { entries, settings, titles, users, type Entry, type Provider, type Status, type Title } from "@/db/schema";
 import { HOUSEHOLD } from "./config";
-import { getDetails, getProviders, type MediaType, type TitleDetails } from "./tmdb";
+import { getDetails, getProviders, listRegionProviders, type MediaType, type TitleDetails } from "./tmdb";
+import { isMyService } from "./services";
 
 const DAY = 24 * 60 * 60 * 1000;
 const DETAILS_TTL = 30 * DAY;
@@ -55,7 +56,12 @@ export async function ensureTitle(mediaType: MediaType, tmdbId: number): Promise
   try {
     const row = rowFromDetails(await getDetails(mediaType, tmdbId), now);
     await db.insert(titles).values(row).onConflictDoUpdate({ target: titles.id, set: row });
-    return { ...row, links: existing?.links ?? null, linksUpdatedAt: existing?.linksUpdatedAt ?? null };
+    return {
+      ...row,
+      manualProviders: existing?.manualProviders ?? null,
+      links: existing?.links ?? null,
+      linksUpdatedAt: existing?.linksUpdatedAt ?? null,
+    };
   } catch (err) {
     if (existing) return existing; // serve stale rather than fail
     throw err;
@@ -200,4 +206,38 @@ export async function getUserEmails(userId: string): Promise<string[]> {
 
 export async function setUserEmails(userId: string, emails: string[]) {
   await db.update(users).set({ email: emails.join(",") || null }).where(eq(users.id, userId));
+}
+
+// Our streaming services as provider records (region list cached for a week).
+export async function getMyServices(): Promise<Provider[]> {
+  type Cached = { at: number; list: Provider[] };
+  let cached = await getSetting<Cached>("regionProviders");
+  if (!cached || Date.now() - cached.at > 7 * DAY) {
+    const list = await listRegionProviders().catch(() => cached?.list ?? []);
+    cached = { at: Date.now(), list };
+    if (list.length) await setSetting("regionProviders", cached);
+  }
+  const myIds = await getMyServiceIds();
+  return cached.list.filter((p) => isMyService(p, myIds));
+}
+
+// Re-fetches availability now instead of waiting for the cache to expire.
+export async function refreshProviders(titleId: string) {
+  const key = parseTitleKey(titleId);
+  if (!key) return;
+  const { providers, link } = await getProviders(key.mediaType, key.tmdbId);
+  await db
+    .update(titles)
+    .set({ providers, providersLink: link, providersUpdatedAt: new Date(), linksUpdatedAt: null })
+    .where(eq(titles.id, titleId));
+}
+
+export async function toggleManualProvider(titleId: string, provider: Provider) {
+  const row = await db.query.titles.findFirst({ where: eq(titles.id, titleId) });
+  if (!row) return;
+  const current = row.manualProviders ?? [];
+  const next = current.some((p) => p.id === provider.id)
+    ? current.filter((p) => p.id !== provider.id)
+    : [...current, provider];
+  await db.update(titles).set({ manualProviders: next.length ? next : null }).where(eq(titles.id, titleId));
 }

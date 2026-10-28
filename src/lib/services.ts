@@ -9,6 +9,12 @@ export function isMyService(p: Provider, myIds: number[] | null) {
   return DEFAULT_SERVICE_PATTERNS.some((re) => re.test(p.name));
 }
 
+// TMDB's providers plus any we've confirmed by hand.
+export function titleProviders(t: { providers: Provider[] | null; manualProviders?: Provider[] | null }) {
+  const manual = (t.manualProviders ?? []).filter((m) => !(t.providers ?? []).some((p) => p.id === m.id));
+  return [...(t.providers ?? []), ...manual];
+}
+
 export function splitProviders(providers: Provider[] | null, myIds: number[] | null) {
   const mine: Provider[] = [];
   const other: Provider[] = [];

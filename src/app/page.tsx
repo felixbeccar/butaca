@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getUserId } from "@/lib/auth";
 import { HOUSEHOLD } from "@/lib/config";
 import { countUnrated, getMyServiceIds, listEntries, refreshStaleProviders, type EntryWithTitle } from "@/lib/data";
-import { splitProviders } from "@/lib/services";
+import { splitProviders, titleProviders } from "@/lib/services";
 import type { Title } from "@/db/schema";
 import { CardGrid, GridSkeleton, TitleCard } from "@/components/title-card";
 import { FilterChips } from "@/components/filter-chips";
@@ -56,7 +56,7 @@ async function Tonight({ searchParams }: { searchParams: Promise<Params> }) {
   if (params.type === "movie" || params.type === "tv") groups = groups.filter((g) => g.title.mediaType === params.type);
   if (params.len === "short") groups = groups.filter((g) => isShort(g.title));
 
-  const withSplit = groups.map((g) => ({ ...g, ...splitProviders(g.title.providers, myIds) }));
+  const withSplit = groups.map((g) => ({ ...g, ...splitProviders(titleProviders(g.title), myIds) }));
   const watching = withSplit.filter((g) => g.watching);
   const ready = withSplit.filter((g) => !g.watching && g.mine.length > 0);
   const elsewhere = withSplit.filter((g) => !g.watching && g.mine.length === 0);

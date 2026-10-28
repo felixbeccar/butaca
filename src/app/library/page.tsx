@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { getUserId } from "@/lib/auth";
 import { HOUSEHOLD, otherUser } from "@/lib/config";
 import { getMyServiceIds, listEntries } from "@/lib/data";
-import { splitProviders } from "@/lib/services";
+import { splitProviders, titleProviders } from "@/lib/services";
 import type { Status } from "@/db/schema";
 import { CardGrid, GridSkeleton, TitleCard } from "@/components/title-card";
 import { FilterChips } from "@/components/filter-chips";
@@ -71,7 +71,7 @@ async function Library({ searchParams }: { searchParams: Promise<Params> }) {
       ) : (
         <CardGrid>
           {items.map(({ entry: e, who: w }) => {
-            const { mine, other } = splitProviders(e.title.providers, myIds);
+            const { mine, other } = splitProviders(titleProviders(e.title), myIds);
             return (
               <TitleCard
                 key={e.titleId}

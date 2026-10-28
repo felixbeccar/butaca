@@ -2,11 +2,12 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getUserId } from "@/lib/auth";
 import { otherUser, TMDB_IMG, userName } from "@/lib/config";
-import { ensureTitle, entriesForTitle, getMyServiceIds } from "@/lib/data";
-import { serviceSearchUrl, splitProviders } from "@/lib/services";
+import { ensureTitle, entriesForTitle, getMyServiceIds, getMyServices } from "@/lib/data";
+import { serviceSearchUrl, splitProviders, titleProviders } from "@/lib/services";
 import { Poster } from "@/components/poster";
 import { ServiceBadge } from "@/components/service-badges";
 import { RATING_EMOJI, STATUS_LABEL } from "@/components/title-card";
+import { AvailabilityFix } from "./availability-fix";
 import { TitleActions } from "./title-actions";
 
 export default function TitlePage({ params }: PageProps<"/title/[type]/[id]">) {
@@ -25,8 +26,8 @@ async function TitleView({ params }: { params: Promise<{ type: string; id: strin
   const title = await ensureTitle(type, Number(id)).catch(() => null);
   if (!title) notFound();
 
-  const [entries, myIds] = await Promise.all([entriesForTitle(title.id), getMyServiceIds()]);
-  const { mine, other } = splitProviders(title.providers, myIds);
+  const [entries, myIds, services] = await Promise.all([entriesForTitle(title.id), getMyServiceIds(), getMyServices()]);
+  const { mine, other } = splitProviders(titleProviders(title), myIds);
   const myEntry = entries.find((e) => e.userId === me) ?? null;
   const theirs = entries.find((e) => e.userId !== me) ?? null;
   const partner = otherUser(me);
@@ -106,6 +107,12 @@ async function TitleView({ params }: { params: Promise<{ type: string; id: strin
             Also on: {other.map((p) => p.name).join(", ")}
           </p>
         )}
+        <AvailabilityFix
+          titleId={title.id}
+          services={services}
+          manualIds={(title.manualProviders ?? []).map((p) => p.id)}
+          open={mine.length === 0}
+        />
         {title.providersLink && (
           <a href={title.providersLink} target="_blank" rel="noreferrer" className="inline-block text-xs text-muted underline underline-offset-2">
             All options (rent/buy) via JustWatch

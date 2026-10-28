@@ -1,0 +1,1 @@
+ALTER TABLE `titles` ADD `manual_providers` text;

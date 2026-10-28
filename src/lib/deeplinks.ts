@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { titles, type ServiceLink, type Title } from "@/db/schema";
 import { REGION } from "./config";
-import { serviceKey } from "./services";
+import { serviceKey, titleProviders } from "./services";
 
 const TTL = 7 * 24 * 60 * 60 * 1000;
 
@@ -59,7 +59,7 @@ async function fetchWatchmode(title: Title): Promise<ServiceLink[]> {
 }
 
 function mockLinks(title: Title): ServiceLink[] {
-  return (title.providers ?? []).flatMap((p): ServiceLink[] => {
+  return titleProviders(title).flatMap((p): ServiceLink[] => {
     const key = serviceKey(p.name);
     if (!key) return [];
     const url =

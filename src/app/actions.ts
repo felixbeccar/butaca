@@ -6,7 +6,7 @@ import { refresh } from "next/cache";
 import { STATUSES, type Rating, type Status } from "@/db/schema";
 import { checkPassword, getUserId, SESSION_COOKIE, sessionValue } from "@/lib/auth";
 import { HOUSEHOLD, otherUser, type UserId } from "@/lib/config";
-import { deleteEntry, ensureTitle, ensureUsers, entriesForTitle, parseTitleKey, setSetting, setUserEmails, upsertEntry } from "@/lib/data";
+import { deleteEntry, ensureTitle, ensureUsers, entriesForTitle, getMyServices, parseTitleKey, refreshProviders, setSetting, setUserEmails, toggleManualProvider, upsertEntry } from "@/lib/data";
 import { matchTitle } from "@/lib/match";
 import type { ImportItem } from "@/lib/netflix";
 import { generateRecs } from "@/lib/recs";
@@ -164,4 +164,20 @@ export async function approveTv(_prev: string | null, form: FormData): Promise<s
   const code = normalizeCode(String(form.get("code") ?? ""));
   if (code.length !== 6) return "Enter the 6-character code shown on the TV";
   return (await approvePairing(code, me)) ? "ok" : "That code has expired. Restart the app on the TV for a new one.";
+}
+
+export async function refreshAvailability(titleId: string) {
+  await getUserId();
+  await resolveTitle(titleId);
+  await refreshProviders(titleId);
+  refresh();
+}
+
+// "It's on Netflix": confirm availability by hand when TMDB is behind.
+export async function toggleServiceForTitle(titleId: string, providerId: number) {
+  await getUserId();
+  await resolveTitle(titleId);
+  const provider = (await getMyServices()).find((p) => p.id === providerId);
+  if (provider) await toggleManualProvider(titleId, provider);
+  refresh();
 }
