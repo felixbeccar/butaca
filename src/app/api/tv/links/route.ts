@@ -5,7 +5,7 @@ import { getServiceLinks } from "@/lib/deeplinks";
 import { serviceKey, splitProviders, titleProviders } from "@/lib/services";
 import type { ServiceKey } from "@/db/schema";
 
-export type TvLink = { service: ServiceKey; name: string; url: string | null };
+export type TvLink = { service: ServiceKey; name: string; url: string | null; alt?: string };
 
 // Play targets for a title: one per service of ours that has it, with a
 // direct link when we know one.
@@ -22,7 +22,8 @@ export async function GET(request: NextRequest) {
   for (const p of mine) {
     const service = serviceKey(p.name);
     if (!service || links.some((l) => l.service === service)) continue;
-    links.push({ service, name: p.name, url: direct.find((d) => d.service === service)?.url ?? null });
+    const d = direct.find((x) => x.service === service);
+    links.push({ service, name: p.name, url: d?.url ?? null, alt: d?.alt });
   }
   return NextResponse.json({ links, title: title.title });
 }

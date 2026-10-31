@@ -54,8 +54,8 @@ export function serviceSearchUrl(name: string, title: string): string | null {
 export function serviceKey(name: string): ServiceKey | null {
   if (/channel/i.test(name)) return null;
   if (/netflix/i.test(name)) return "netflix";
-  if (/prime video/i.test(name)) return "prime";
-  if (/^apple tv/i.test(name)) return "apple";
+  if (/prime video|^prime$/i.test(name)) return "prime";
+  if (/^apple( tv)?/i.test(name)) return "apple";
   if (/movistar/i.test(name)) return "movistar";
   return null;
 }

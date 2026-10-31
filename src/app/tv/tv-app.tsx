@@ -159,7 +159,7 @@ export function TvApp({ rows: initialRows }: { rows: TvRow[] }) {
           const { link } = action;
           let result = "opened";
           if (window.ButacaTV) {
-            result = window.ButacaTV.open(link.service, linkCandidates(link.service, link.url).join("\n"), item.title);
+            result = window.ButacaTV.open(link.service, linkCandidates(link.service, link.url, link.alt).join("\n"), item.title);
           } else {
             window.open(link.url ?? `https://www.google.com/search?q=${encodeURIComponent(item.title + " " + link.name)}`, "_blank");
           }
@@ -190,7 +190,7 @@ export function TvApp({ rows: initialRows }: { rows: TvRow[] }) {
         case "diag": {
           const bridge = window.ButacaTV!;
           const rows = (o.links ?? []).flatMap((l) =>
-            linkCandidates(l.service, l.url).map((url) => ({ service: l.service, url, status: bridge.canOpen!(l.service, url) })),
+            linkCandidates(l.service, l.url, l.alt).map((url) => ({ service: l.service, url, status: bridge.canOpen!(l.service, url) })),
           );
           setOverlay({ ...o, diag: { rows, focus: 0, message: null } });
           return;

@@ -47,7 +47,8 @@ export const titles = sqliteTable("titles", {
 });
 
 export type ServiceKey = "netflix" | "prime" | "apple" | "movistar";
-export type ServiceLink = { service: ServiceKey; name: string; url: string };
+// url: best link (plays directly when possible); alt: the title page, if different.
+export type ServiceLink = { service: ServiceKey; name: string; url: string; alt?: string };
 
 export const STATUSES = ["watchlist", "watching", "watched", "dropped"] as const;
 export type Status = (typeof STATUSES)[number];

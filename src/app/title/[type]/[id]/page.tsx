@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getUserId } from "@/lib/auth";
 import { otherUser, TMDB_IMG, userName } from "@/lib/config";
 import { ensureTitle, entriesForTitle, getMyServiceIds, getMyServices } from "@/lib/data";
-import { serviceSearchUrl, splitProviders, titleProviders } from "@/lib/services";
+import { serviceKey, serviceSearchUrl, splitProviders, titleProviders } from "@/lib/services";
 import { Poster } from "@/components/poster";
 import { ServiceBadge } from "@/components/service-badges";
 import { RATING_EMOJI, STATUS_LABEL } from "@/components/title-card";
@@ -89,7 +89,8 @@ async function TitleView({ params }: { params: Promise<{ type: string; id: strin
         {mine.length > 0 ? (
           <div className="flex flex-wrap gap-2">
             {mine.map((p) => {
-              const url = serviceSearchUrl(p.name, title.title);
+              const direct = title.links?.find((l) => l.service === serviceKey(p.name) && /^https?:\/\//.test(l.url));
+              const url = direct?.alt ?? direct?.url ?? serviceSearchUrl(p.name, title.title);
               return url ? (
                 <a key={p.id} href={url} target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2.5 text-sm font-medium hover:border-accent">
                   <ServiceBadge name={p.name} /> Open →

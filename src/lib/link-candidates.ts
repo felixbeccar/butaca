@@ -1,6 +1,6 @@
 // Link formats each streaming app's TV version might accept for a title,
 // best first. The TV shell uses the first one the installed app handles.
-export function linkCandidates(service: string, url: string | null): string[] {
+export function linkCandidates(service: string, url: string | null, alt?: string): string[] {
   if (!url) return [];
   const out: string[] = [];
 
@@ -32,5 +32,6 @@ export function linkCandidates(service: string, url: string | null): string[] {
   }
 
   out.push(url);
+  if (alt) out.push(alt);
   return [...new Set(out)];
 }

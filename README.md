@@ -49,7 +49,7 @@ Schema changes: edit `src/db/schema.ts`, run `npm run db:generate`, commit the n
 - Build: `tv-app/build.sh` (downloads a minimal toolchain on first run, outputs `public/tv.apk`). Bump `tv-app/version.txt` for each release.
 - Install: on the TV, enable developer options and unknown sources for the Downloader app, then download `https://butaca.felixventures.ai/tv.apk`.
 - Sign-in: the TV shows a QR code; scanning it opens `/pair` on a signed-in phone.
-- Direct links come from Watchmode (`WATCHMODE_API_KEY`); without it, Play opens the app's home screen.
+- Direct links come from the Streaming Availability API (`STREAMING_AVAILABILITY_KEY`, RapidAPI free tier), with Watchmode as a paid fallback. Without them, Play opens the app's home screen. The TV menu's "Check links" shows which link formats each installed app accepts.
 - Signing key: `tv-app/keystore/butaca.p12` is not in git. Updates must be signed with the same key, so keep a copy.
 
 ## Roadmap
