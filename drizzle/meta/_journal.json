@@ -29,6 +29,13 @@
       "when": 1793225686316,
       "tag": "0003_manual_providers",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1793465471570,
+      "tag": "0004_hidden_providers",
+      "breakpoints": true
     }
   ]
 }

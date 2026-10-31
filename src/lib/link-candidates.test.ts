@@ -22,3 +22,12 @@ describe("linkCandidates", () => {
     expect(linkCandidates("netflix", null)).toEqual([]);
   });
 });
+
+describe("linkCandidates: Movistar", () => {
+  it("tries several Movistar formats built from the id", () => {
+    const c = linkCandidates("movistar", "http://wl.movistarplus.es/ficha/?id=4384700");
+    expect(c).toContain("https://ver.movistarplus.es/ficha?id=4384700");
+    expect(c).toContain("movistarplus://ficha?id=4384700");
+    expect(c[c.length - 1]).toBe("http://wl.movistarplus.es/ficha/?id=4384700");
+  });
+});

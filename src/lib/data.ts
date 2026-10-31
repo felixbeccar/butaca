@@ -59,6 +59,7 @@ export async function ensureTitle(mediaType: MediaType, tmdbId: number): Promise
     return {
       ...row,
       manualProviders: existing?.manualProviders ?? null,
+      hiddenProviderIds: existing?.hiddenProviderIds ?? null,
       links: existing?.links ?? null,
       linksUpdatedAt: existing?.linksUpdatedAt ?? null,
     };
@@ -232,12 +233,22 @@ export async function refreshProviders(titleId: string) {
     .where(eq(titles.id, titleId));
 }
 
-export async function toggleManualProvider(titleId: string, provider: Provider) {
+// Flips whether a title counts as available on one of our services,
+// overriding TMDB in either direction.
+export async function toggleTitleService(titleId: string, provider: Provider) {
   const row = await db.query.titles.findFirst({ where: eq(titles.id, titleId) });
   if (!row) return;
-  const current = row.manualProviders ?? [];
-  const next = current.some((p) => p.id === provider.id)
-    ? current.filter((p) => p.id !== provider.id)
-    : [...current, provider];
-  await db.update(titles).set({ manualProviders: next.length ? next : null }).where(eq(titles.id, titleId));
+  let manual = row.manualProviders ?? [];
+  let hidden = row.hiddenProviderIds ?? [];
+  const inTmdb = (row.providers ?? []).some((p) => p.id === provider.id);
+
+  if (manual.some((p) => p.id === provider.id)) manual = manual.filter((p) => p.id !== provider.id);
+  else if (hidden.includes(provider.id)) hidden = hidden.filter((id) => id !== provider.id);
+  else if (inTmdb) hidden = [...hidden, provider.id];
+  else manual = [...manual, provider];
+
+  await db
+    .update(titles)
+    .set({ manualProviders: manual.length ? manual : null, hiddenProviderIds: hidden.length ? hidden : null })
+    .where(eq(titles.id, titleId));
 }

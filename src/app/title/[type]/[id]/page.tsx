@@ -111,7 +111,7 @@ async function TitleView({ params }: { params: Promise<{ type: string; id: strin
         <AvailabilityFix
           titleId={title.id}
           services={services}
-          manualIds={(title.manualProviders ?? []).map((p) => p.id)}
+          onIds={titleProviders(title).map((p) => p.id)}
           open={mine.length === 0}
         />
         {title.providersLink && (

@@ -3,17 +3,16 @@
 import { useTransition } from "react";
 import { refreshAvailability, toggleServiceForTitle } from "@/app/actions";
 import type { Provider } from "@/db/schema";
-import { serviceStyle } from "@/lib/services";
 
 export function AvailabilityFix({
   titleId,
   services,
-  manualIds,
+  onIds,
   open,
 }: {
   titleId: string;
   services: Provider[];
-  manualIds: number[];
+  onIds: number[];
   open: boolean;
 }) {
   const [pending, start] = useTransition();
@@ -32,10 +31,10 @@ export function AvailabilityFix({
           {pending ? "Checking…" : "↻ Check again"}
         </button>
         <div className="space-y-1.5">
-          <p className="text-xs text-muted">Or mark where it is (new releases often show up late):</p>
+          <p className="text-xs text-muted">Or fix it: tap a service to switch it on or off for this title.</p>
           <div className="flex flex-wrap gap-2">
             {services.map((s) => {
-              const on = manualIds.includes(s.id);
+              const on = onIds.includes(s.id);
               return (
                 <button
                   key={s.id}
@@ -46,7 +45,7 @@ export function AvailabilityFix({
                   }`}
                 >
                   {on ? "✓ " : ""}
-                  {serviceStyle(s.name).label}
+                  {s.name}
                 </button>
               );
             })}

@@ -31,6 +31,21 @@ export function linkCandidates(service: string, url: string | null, alt?: string
     }
   }
 
+  if (service === "movistar") {
+    const id = url.match(/[?&]id=(\d+)/)?.[1] ?? url.match(/ficha\/(\d+)/)?.[1];
+    if (id) {
+      out.push(
+        `https://ver.movistarplus.es/ficha?id=${id}`,
+        `https://ver.movistarplus.es/ficha/?id=${id}`,
+        `https://wl.movistarplus.es/ficha/?id=${id}`,
+        `https://www.movistarplus.es/ficha?id=${id}`,
+        `movistarplus://ficha?id=${id}`,
+        `movistarplus://ficha/${id}`,
+        `yomvi://ficha?id=${id}`,
+      );
+    }
+  }
+
   out.push(url);
   if (alt) out.push(alt);
   return [...new Set(out)];

@@ -39,6 +39,8 @@ export const titles = sqliteTable("titles", {
   providersLink: text("providers_link"),
   // Services we've confirmed by hand when TMDB's data is missing or late.
   manualProviders: text("manual_providers", { mode: "json" }).$type<Provider[]>(),
+  // Services TMDB lists that we've found aren't actually there.
+  hiddenProviderIds: text("hidden_provider_ids", { mode: "json" }).$type<number[]>(),
   detailsUpdatedAt: integer("details_updated_at", { mode: "timestamp" }),
   providersUpdatedAt: integer("providers_updated_at", { mode: "timestamp" }),
   // Per-service links that open the title directly in each app (Watchmode).
