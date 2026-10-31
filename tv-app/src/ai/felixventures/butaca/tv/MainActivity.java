@@ -127,38 +127,47 @@ public class MainActivity extends Activity {
     /** Exposed to the page as window.ButacaTV. Methods run on a binder thread. */
     class Bridge {
         /**
-         * Opens a title in a streaming app.
-         * Returns "opened" (deep link), "app" (app home only), "not_installed" or "error".
+         * Opens a title in a streaming app. urls holds candidate links, one per
+         * line, best first; the first one the app declares it can handle wins.
+         * Returns "opened", "app" (app home only), "not_installed" or "error".
          */
         @JavascriptInterface
-        public String open(String service, String url, String title) {
+        public String open(String service, String urls, String title) {
             String pkg = findPackage(service);
             if (pkg == null) return "not_installed";
 
-            if (url != null && url.length() > 0) {
-                try {
-                    if ("netflix".equals(service)) url = netflixUrl(url);
-                    Intent view = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-                    view.setPackage(pkg);
-                    // CLEAR_TASK: if the app is already open it would otherwise just
-                    // come back to where it was and ignore the link.
-                    view.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                    if ("netflix".equals(service)) view.putExtra("source", "30");
-                    startActivity(view);
-                    return "opened";
-                } catch (ActivityNotFoundException ignored) {
-                } catch (SecurityException ignored) {
+            if (urls != null) {
+                for (String url : urls.split("\n")) {
+                    url = url.trim();
+                    if (url.length() == 0 || !handles(pkg, url)) continue;
+                    if (start(viewIntent(pkg, url, service))) return "opened";
                 }
             }
 
             Intent launch = launchIntent(pkg);
-            if (launch == null) return "error";
-            try {
-                startActivity(launch);
-                return "app";
-            } catch (RuntimeException e) {
-                return "error";
-            }
+            return launch != null && start(launch) ? "app" : "error";
+        }
+
+        /** Diagnostics: "yes" if the app declares it can open this link, "no" if not. */
+        @JavascriptInterface
+        public String canOpen(String service, String url) {
+            String pkg = findPackage(service);
+            if (pkg == null) return "not_installed";
+            return handles(pkg, url) ? "yes" : "no";
+        }
+
+        /** Diagnostics: try exactly this link, no fallback. */
+        @JavascriptInterface
+        public String openUrl(String service, String url) {
+            String pkg = findPackage(service);
+            if (pkg == null) return "not_installed";
+            return start(viewIntent(pkg, url, service)) ? "opened" : "no_handler";
+        }
+
+        @JavascriptInterface
+        public String packageFor(String service) {
+            String pkg = findPackage(service);
+            return pkg == null ? "" : pkg;
         }
 
         /** Google TV's own search, which knows how to deep link into most apps. */
@@ -184,10 +193,31 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Netflix's TV app handles /watch/<id> links (as Google TV's own search uses). */
-    static String netflixUrl(String url) {
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?:title|watch)/(\\d+)").matcher(url);
-        return m.find() ? "https://www.netflix.com/watch/" + m.group(1) : url;
+    Intent viewIntent(String pkg, String url, String service) {
+        Intent view = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+        view.setPackage(pkg);
+        // CLEAR_TASK: if the app is already open it would otherwise just come
+        // back to where it was and ignore the link.
+        view.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        if ("netflix".equals(service)) view.putExtra("source", "30");
+        return view;
+    }
+
+    boolean handles(String pkg, String url) {
+        try {
+            return !getPackageManager().queryIntentActivities(viewIntent(pkg, url, null), 0).isEmpty();
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    boolean start(Intent intent) {
+        try {
+            startActivity(intent);
+            return true;
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     Intent launchIntent(String pkg) {

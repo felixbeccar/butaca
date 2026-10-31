@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { generateRecommendations, removeEntry, setStatus } from "@/app/actions";
 import type { TvLink } from "@/app/api/tv/links/route";
 import { TMDB_IMG } from "@/lib/config";
+import { linkCandidates } from "@/lib/link-candidates";
 import { serviceStyle } from "@/lib/services";
 
 export type TvItem = {
@@ -26,9 +27,12 @@ export type TvRow = { key: string; title: string; items: TvItem[]; refreshable?:
 
 // Native bridge injected by the Android TV shell (absent in a normal browser).
 type Bridge = {
-  open(service: string, url: string, title: string): string;
+  open(service: string, urls: string, title: string): string;
   search(title: string): string;
   version?(): string;
+  canOpen?(service: string, url: string): string;
+  openUrl?(service: string, url: string): string;
+  packageFor?(service: string): string;
 };
 declare global {
   interface Window {
@@ -42,9 +46,13 @@ type Action =
   | { kind: "search" }
   | { kind: "status"; status: "watching" | "watched" }
   | { kind: "remove" }
+  | { kind: "diag" }
   | { kind: "close" };
 
-type Overlay = { item: TvItem; links: TvLink[] | null; focus: number; message: string | null };
+// "Check links": every candidate link and whether the installed app accepts it.
+type Diag = { rows: { service: string; url: string; status: string }[]; focus: number; message: string | null };
+
+type Overlay = { item: TvItem; links: TvLink[] | null; focus: number; message: string | null; diag?: Diag | null };
 
 const REFRESH_ID = "__refresh";
 
@@ -119,6 +127,9 @@ export function TvApp({ rows: initialRows }: { rows: TvRow[] }) {
       });
     }
     if (window.ButacaTV) list.push({ label: "Find on Google TV", action: { kind: "search" } });
+    if (window.ButacaTV?.canOpen && (o.links ?? []).some((l) => l.url)) {
+      list.push({ label: "Check links", hint: "Shows which link formats each app accepts", action: { kind: "diag" } });
+    }
     if (o.item.status !== "watching") list.push({ label: "Mark as watching", action: { kind: "status", status: "watching" } });
     list.push({ label: "We've watched it", action: { kind: "status", status: "watched" } });
     if (o.item.status) list.push({ label: "Remove from list", action: { kind: "remove" } });
@@ -148,7 +159,7 @@ export function TvApp({ rows: initialRows }: { rows: TvRow[] }) {
           const { link } = action;
           let result = "opened";
           if (window.ButacaTV) {
-            result = window.ButacaTV.open(link.service, link.url ?? "", item.title);
+            result = window.ButacaTV.open(link.service, linkCandidates(link.service, link.url).join("\n"), item.title);
           } else {
             window.open(link.url ?? `https://www.google.com/search?q=${encodeURIComponent(item.title + " " + link.name)}`, "_blank");
           }
@@ -176,6 +187,14 @@ export function TvApp({ rows: initialRows }: { rows: TvRow[] }) {
           setToast(action.status === "watched" ? `Marked “${item.title}” as watched. Rate it on your phone.` : `“${item.title}” moved to Continue watching.`);
           await setStatus(item.id, action.status, true);
           return;
+        case "diag": {
+          const bridge = window.ButacaTV!;
+          const rows = (o.links ?? []).flatMap((l) =>
+            linkCandidates(l.service, l.url).map((url) => ({ service: l.service, url, status: bridge.canOpen!(l.service, url) })),
+          );
+          setOverlay({ ...o, diag: { rows, focus: 0, message: null } });
+          return;
+        }
         case "remove":
           setOverlay(null);
           setToast(`Removed “${item.title}”.`);
@@ -199,7 +218,12 @@ export function TvApp({ rows: initialRows }: { rows: TvRow[] }) {
   // Back button from the native shell: close the overlay if one is open.
   useEffect(() => {
     window.__butacaBack = () => {
-      if (overlayRef.current) {
+      const o = overlayRef.current;
+      if (o?.diag) {
+        setOverlay({ ...o, diag: null });
+        return true;
+      }
+      if (o) {
         setOverlay(null);
         return true;
       }
@@ -216,6 +240,19 @@ export function TvApp({ rows: initialRows }: { rows: TvRow[] }) {
       const key = e.key;
       if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", "Escape", "Backspace", " "].includes(key)) return;
       e.preventDefault();
+
+      if (o?.diag) {
+        const d = o.diag;
+        if (key === "ArrowUp") setOverlay({ ...o, diag: { ...d, focus: Math.max(0, d.focus - 1), message: null } });
+        else if (key === "ArrowDown") setOverlay({ ...o, diag: { ...d, focus: Math.min(d.rows.length - 1, d.focus + 1), message: null } });
+        else if (key === "Escape" || key === "Backspace") setOverlay({ ...o, diag: null });
+        else if (key === "Enter" || key === " ") {
+          const row = d.rows[d.focus];
+          const result = row ? window.ButacaTV?.openUrl?.(row.service, row.url) : undefined;
+          setOverlay({ ...o, diag: { ...d, message: `Row ${d.focus + 1}: ${result ?? "unsupported"}` } });
+        }
+        return;
+      }
 
       if (o) {
         const actions = actionsFor(o);
@@ -328,8 +365,34 @@ export function TvApp({ rows: initialRows }: { rows: TvRow[] }) {
       </div>
       </div>
 
+      {/* Link diagnostics */}
+      {overlay?.diag && (
+        <div className="absolute inset-0 z-50 bg-bg p-[3rem]">
+          <p className="text-[2rem] font-semibold">Check links: {overlay.item.title}</p>
+          <p className="mb-[1.5rem] text-[1.2rem] text-muted">
+            ✓ = the app says it accepts this link. Press OK on a row to try it, then come back with Back. Take a photo of this screen.
+            {" "}Apps: {[...new Set(overlay.diag.rows.map((r) => r.service))].map((sv) => `${sv} = ${window.ButacaTV?.packageFor?.(sv) || "not found"}`).join(", ")}
+          </p>
+          <ul className="space-y-[0.4rem]">
+            {overlay.diag.rows.map((r, i) => (
+              <li
+                key={i}
+                className={`flex gap-[1rem] rounded-[0.6rem] px-[1rem] py-[0.5rem] font-mono text-[1.15rem] ${
+                  i === overlay.diag!.focus ? "bg-accent text-accent-ink" : "bg-surface-2"
+                }`}
+              >
+                <span className="w-[1.5rem]">{r.status === "yes" ? "✓" : "✗"}</span>
+                <span className="w-[1.5rem]">{i + 1}</span>
+                <span className="truncate">{r.url}</span>
+              </li>
+            ))}
+          </ul>
+          {overlay.diag.message && <p className="mt-[1rem] text-[1.4rem] text-accent">{overlay.diag.message}</p>}
+        </div>
+      )}
+
       {/* Details / play menu */}
-      {overlay && (
+      {overlay && !overlay.diag && (
         <div className="absolute inset-0 flex items-center justify-end bg-black/60">
           <div className="mr-[4rem] w-[36rem] space-y-[1rem] rounded-[1.2rem] bg-surface/95 p-[2rem]">
             <p className="line-clamp-2 text-[2rem] font-semibold">{overlay.item.title}</p>
