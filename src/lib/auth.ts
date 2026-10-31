@@ -3,7 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { HOUSEHOLD, type UserId } from "./config";
+import { HOME, HOUSEHOLD, LEGACY_USER_IDS, type UserId } from "./config";
 
 export const SESSION_COOKIE = "butaca_session";
 
@@ -24,11 +24,12 @@ export function sessionValue(userId: UserId) {
 export function verifySession(value: string | undefined): UserId | null {
   if (!value) return null;
   const [userId, sig] = value.split(".");
-  if (!HOUSEHOLD.some((u) => u.id === userId) || !sig) return null;
+  const known = HOUSEHOLD.some((u) => u.id === userId) || LEGACY_USER_IDS.includes(userId);
+  if (!known || !sig) return null;
   const expected = Buffer.from(sign(userId));
   const given = Buffer.from(sig);
   if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
-  return userId as UserId;
+  return HOME.id;
 }
 
 export function checkPassword(password: string) {

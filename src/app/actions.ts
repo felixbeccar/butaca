@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
 import { STATUSES, type Rating, type Status } from "@/db/schema";
 import { checkPassword, getUserId, SESSION_COOKIE, sessionValue } from "@/lib/auth";
-import { HOUSEHOLD, otherUser, type UserId } from "@/lib/config";
+import { HOME } from "@/lib/config";
 import { deleteEntry, ensureTitle, ensureUsers, entriesForTitle, getMyServices, parseTitleKey, refreshProviders, setSetting, setUserEmails, toggleTitleService, upsertEntry } from "@/lib/data";
 import { matchTitle } from "@/lib/match";
 import type { ImportItem } from "@/lib/netflix";
@@ -14,12 +14,10 @@ import { approvePairing, normalizeCode } from "@/lib/pairing";
 import { removePending } from "@/lib/pending";
 
 export async function login(_prev: string | null, form: FormData): Promise<string | null> {
-  const userId = String(form.get("user"));
   const password = String(form.get("password") ?? "");
-  if (!HOUSEHOLD.some((u) => u.id === userId)) return "Pick who you are";
   if (!checkPassword(password)) return "Wrong password";
   await ensureUsers();
-  (await cookies()).set(SESSION_COOKIE, sessionValue(userId as UserId), {
+  (await cookies()).set(SESSION_COOKIE, sessionValue(HOME.id), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
@@ -40,33 +38,17 @@ async function resolveTitle(titleId: string) {
   await ensureTitle(key.mediaType, key.tmdbId);
 }
 
-async function targets(together: boolean) {
-  const me = await getUserId();
-  return together ? [me, otherUser(me).id] : [me];
-}
-
-export async function setStatus(titleId: string, status: Status, together = false) {
+export async function setStatus(titleId: string, status: Status) {
   if (!STATUSES.includes(status)) throw new Error("Bad status");
+  const me = await getUserId();
   await resolveTitle(titleId);
-  for (const u of await targets(together)) {
-    // Adding to "watchlist" together must not downgrade the other person's "watched".
-    if (status === "watchlist") {
-      const existing = (await entriesForTitle(titleId)).find((e) => e.userId === u);
-      if (existing && existing.status !== "watchlist") continue;
-    }
-    await upsertEntry(u, titleId, { status });
-  }
+  await upsertEntry(me, titleId, { status });
   refresh();
 }
 
-export async function rate(titleId: string, rating: Rating, together = false) {
+export async function rate(titleId: string, rating: Rating) {
   await resolveTitle(titleId);
-  const me = await getUserId();
-  await upsertEntry(me, titleId, { status: "watched", rating });
-  if (together) {
-    // Mark watched for the other person but let them rate it themselves.
-    await upsertEntry(otherUser(me).id, titleId, { status: "watched" });
-  }
+  await upsertEntry(await getUserId(), titleId, { status: "watched", rating });
   refresh();
 }
 
@@ -101,9 +83,8 @@ export type ImportResult = {
 };
 
 // Called in small batches from the client so each request stays short.
-export async function importBatch(items: ImportItem[], forUser: UserId): Promise<ImportResult> {
-  await getUserId();
-  if (!HOUSEHOLD.some((u) => u.id === forUser)) throw new Error("Bad user");
+export async function importBatch(items: ImportItem[]): Promise<ImportResult> {
+  const forUser = await getUserId();
   const result: ImportResult = { matched: [], unmatched: [] };
 
   await Promise.all(
@@ -133,11 +114,10 @@ export async function generateRecommendations(
   _prev: string | null,
   form: FormData,
 ): Promise<string | null> {
-  const me = await getUserId();
-  const scope = form.get("scope") === "both" ? "both" : "me";
+  await getUserId();
   const mood = String(form.get("mood") ?? "").slice(0, 300);
   try {
-    await generateRecs(me, scope, mood);
+    await generateRecs(mood);
   } catch (err) {
     console.error("recommendations failed", err);
     return err instanceof Error && err.message.startsWith("No candidates")

@@ -2,7 +2,7 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { inboundEmails, users, type InboundResult } from "@/db/schema";
-import { HOUSEHOLD, otherUser, type UserId } from "./config";
+import { HOUSEHOLD, type UserId } from "./config";
 import { ensureTitle, entriesForTitle, getMyServiceIds, upsertEntry } from "./data";
 import { extractTitles, type ExtractImage } from "./extract";
 import { matchTitle } from "./match";
@@ -61,8 +61,7 @@ export async function processInbound(msg: InboundMessage): Promise<{ userId: Use
 
   const result: InboundResult = { added: [], alreadyHad: [], notFound: [] };
   try {
-    const solo = /\b(solo|just me|only me)\b/i.test(msg.subject);
-    const targets: UserId[] = solo ? [userId] : [userId, otherUser(userId).id];
+    const targets: UserId[] = [userId];
     const context = [msg.subject.replace(/^(fwd?|rv|re|fw):\s*/i, ""), cleanText(msg.text)].filter(Boolean).join("\n\n");
 
     const [extracted, myIds] = await Promise.all([extractTitles(context, msg.images), getMyServiceIds()]);

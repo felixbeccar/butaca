@@ -9,9 +9,9 @@ import {
 } from "drizzle-orm/sqlite-core";
 
 export const users = sqliteTable("users", {
-  id: text("id").primaryKey(), // "felix", "ceci"
+  id: text("id").primaryKey(), // "home" (one shared household account)
   name: text("name").notNull(),
-  email: text("email"), // used later to match forwarded emails
+  email: text("email"), // comma-separated addresses we forward from
   createdAt: integer("created_at", { mode: "timestamp" })
     .notNull()
     .default(sql`(unixepoch())`),

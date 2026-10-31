@@ -41,7 +41,7 @@ async function TvData() {
   const [entries, myIds, recs] = await Promise.all([
     listEntries(HOUSEHOLD.map((u) => u.id), ["watchlist", "watching"]),
     getMyServiceIds(),
-    getSavedRecs(HOUSEHOLD[0].id, "both"),
+    getSavedRecs(),
   ]);
 
   // One item per title, whoever added it.
@@ -78,7 +78,7 @@ async function TvData() {
   const rows: TvRow[] = [
     { key: "watching", title: "Continue watching", items: watching },
     { key: "ready", title: "Ready on your services", items: ready },
-    { key: "recs", title: "Picked for you both", items: recItems, refreshable: true },
+    { key: "recs", title: "Picked for you", items: recItems, refreshable: true },
   ].filter((r) => r.items.length > 0 || r.refreshable);
 
   return <TvApp rows={rows} />;

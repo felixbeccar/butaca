@@ -46,7 +46,7 @@ async function sendDigest(arrived: DailyReport["arrived"], resolved: Resolved[])
   const from = process.env.INBOUND_ADDRESS;
   const key = process.env.RESEND_API_KEY;
   if (!from || !key) return false;
-  const to = (await Promise.all(HOUSEHOLD.map((u) => getUserEmails(u.id)))).map((e) => e[0]).filter(Boolean);
+  const to = (await Promise.all(HOUSEHOLD.map((u) => getUserEmails(u.id)))).flat();
   if (!to.length) return false;
 
   const lines: string[] = [];

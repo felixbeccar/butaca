@@ -5,12 +5,11 @@ import { generateRecommendations } from "@/app/actions";
 
 const MOODS = ["Something light", "Under 2 hours", "A gripping series", "Make us laugh", "Something we'd never pick"];
 
-export function RecsForm({ scope, lastMood, hasResults }: { scope: string; lastMood: string; hasResults: boolean }) {
+export function RecsForm({ lastMood, hasResults }: { lastMood: string; hasResults: boolean }) {
   const [error, action, pending] = useActionState(generateRecommendations, null);
 
   return (
     <form action={action} className="space-y-3 rounded-2xl border border-line bg-surface p-4">
-      <input type="hidden" name="scope" value={scope} />
       <input
         name="mood"
         defaultValue={lastMood}

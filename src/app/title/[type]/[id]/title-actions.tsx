@@ -23,11 +23,9 @@ export function TitleActions(props: {
   rating: Rating | null;
   note: string;
   recommendedBy: string;
-  partnerName: string;
 }) {
-  const { titleId, partnerName } = props;
+  const { titleId } = props;
   const [pending, start] = useTransition();
-  const [together, setTogether] = useState(true);
   const [state, setOptimistic] = useOptimistic({ status: props.status, rating: props.rating });
   const [showNote, setShowNote] = useState(!!(props.note || props.recommendedBy));
 
@@ -43,7 +41,7 @@ export function TitleActions(props: {
         {STATUS_BUTTONS.map((b) => (
           <button
             key={b.value}
-            onClick={() => run({ status: b.value }, () => setStatus(titleId, b.value, together))}
+            onClick={() => run({ status: b.value }, () => setStatus(titleId, b.value))}
             className={`rounded-full px-4 py-2 text-sm font-medium transition ${
               state.status === b.value ? "bg-accent text-accent-ink" : "bg-surface-2 text-text hover:bg-line"
             }`}
@@ -72,7 +70,7 @@ export function TitleActions(props: {
                 onClick={() =>
                   active
                     ? run({ rating: null }, () => clearRating(titleId))
-                    : run({ status: "watched", rating: b.value }, () => rate(titleId, b.value, together))
+                    : run({ status: "watched", rating: b.value }, () => rate(titleId, b.value))
                 }
                 className={`flex flex-col items-center gap-1 rounded-xl py-2.5 text-xs transition ${
                   active ? "bg-accent/20 ring-1 ring-accent" : "bg-surface-2 hover:bg-line"
@@ -86,11 +84,7 @@ export function TitleActions(props: {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <label className="flex cursor-pointer items-center gap-2 text-sm text-muted">
-          <input type="checkbox" checked={together} onChange={(e) => setTogether(e.target.checked)} className="h-4 w-4 accent-[var(--accent)]" />
-          Together with {partnerName}
-        </label>
+      <div className="flex flex-wrap items-center justify-end gap-3">
         <div className="flex items-center gap-3">
           {pending && <span className="text-xs text-muted">Saving…</span>}
           {!showNote && (

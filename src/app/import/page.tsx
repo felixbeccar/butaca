@@ -19,7 +19,7 @@ export default function ImportPage() {
             and pick your profile.
           </li>
           <li>Scroll to the bottom and tap <strong className="text-text">Download all</strong>. You get a CSV.</li>
-          <li>Upload it below. Repeat for the other person&apos;s profile.</li>
+          <li>Upload it below. Repeat for each Netflix profile; it all goes into our shared history.</li>
         </ol>
         <p className="mt-2 text-xs text-muted">The full data download (ViewingActivity.csv) also works; you&apos;ll pick the profile.</p>
       </div>
@@ -31,5 +31,6 @@ export default function ImportPage() {
 }
 
 async function Flow() {
-  return <ImportFlow me={await getUserId()} />;
+  await getUserId();
+  return <ImportFlow />;
 }

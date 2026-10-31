@@ -173,7 +173,7 @@ export function TvApp({ rows: initialRows }: { rows: TvRow[] }) {
           }
           if (result === "app") setToast(`Opened ${serviceStyle(link.name).label}. Search for “${item.title}”.`);
           setOverlay(null);
-          if (item.status !== "watching") void setStatus(item.id, "watching", true);
+          if (item.status !== "watching") void setStatus(item.id, "watching");
           return;
         }
         case "search": {
@@ -185,7 +185,7 @@ export function TvApp({ rows: initialRows }: { rows: TvRow[] }) {
         case "status":
           setOverlay(null);
           setToast(action.status === "watched" ? `Marked “${item.title}” as watched. Rate it on your phone.` : `“${item.title}” moved to Continue watching.`);
-          await setStatus(item.id, action.status, true);
+          await setStatus(item.id, action.status);
           return;
         case "diag": {
           const bridge = window.ButacaTV!;
@@ -208,7 +208,6 @@ export function TvApp({ rows: initialRows }: { rows: TvRow[] }) {
   const refreshRecs = useCallback(async () => {
     setRefreshing(true);
     const fd = new FormData();
-    fd.set("scope", "both");
     fd.set("mood", "");
     const err = await generateRecommendations(null, fd);
     setRefreshing(false);

@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { logout } from "@/app/actions";
 import { getUserId } from "@/lib/auth";
-import { REGION, userName } from "@/lib/config";
+import { REGION } from "@/lib/config";
 import { getMyServiceIds } from "@/lib/data";
 import { isMyService } from "@/lib/services";
 import { listRegionProviders } from "@/lib/tmdb";
@@ -56,14 +56,14 @@ export default function SettingsPage() {
 }
 
 async function Account() {
-  const me = await getUserId();
+  await getUserId();
   return (
     <section className="flex items-center justify-between rounded-2xl border border-line bg-surface px-4 py-3">
       <span>
-        Signed in as <strong>{userName(me)}</strong>
+        Signed in to <strong>our household</strong>
       </span>
       <form action={logout}>
-        <button className="text-sm text-muted hover:text-text">Switch / sign out</button>
+        <button className="text-sm text-muted hover:text-text">Sign out</button>
       </form>
     </section>
   );

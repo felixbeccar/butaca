@@ -1,6 +1,6 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
-import { HOUSEHOLD, REGION, userName } from "./config";
+import { HOME, REGION } from "./config";
 import { getMyServiceIds, getSetting, listEntries, setSetting, titleKey } from "./data";
 import { isMyService } from "./services";
 import {
@@ -16,24 +16,19 @@ const SEEDS = 12; // liked titles we expand into "similar" candidates
 const MAX_CANDIDATES = 70;
 const PICKS = 10;
 
-export type Scope = "me" | "both";
-
 export type Pick = { id: string; reason: string };
 
 export type RecsResult = {
   generatedAt: string;
   mood: string;
-  scope: Scope;
   summary: string;
   picks: Pick[];
 };
 
-export function recsKey(userId: string, scope: Scope) {
-  return scope === "both" ? "recs:both" : `recs:${userId}`;
-}
+const RECS_KEY = `recs:${HOME.id}`;
 
-export async function getSavedRecs(userId: string, scope: Scope) {
-  return getSetting<RecsResult>(recsKey(userId, scope));
+export async function getSavedRecs() {
+  return getSetting<RecsResult>(RECS_KEY);
 }
 
 const RATING_WORD = { 1: "disliked", 2: "ok", 3: "liked", 4: "loved" } as const;
@@ -62,8 +57,8 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (t: T) => Promise<R
   return out;
 }
 
-export async function generateRecs(userId: string, scope: Scope, mood: string): Promise<RecsResult> {
-  const userIds = scope === "both" ? HOUSEHOLD.map((u) => u.id) : [userId];
+export async function generateRecs(mood: string): Promise<RecsResult> {
+  const userIds = [HOME.id];
   const [entries, serviceIds] = await Promise.all([
     listEntries(userIds, ["watchlist", "watching", "watched", "dropped"]),
     resolveServiceIds(),
@@ -129,22 +124,19 @@ export async function generateRecs(userId: string, scope: Scope, mood: string): 
   }
 
   // 3. Let Claude rank against the household's taste.
-  const ranked = await rank({ userId, scope, mood, rated, available });
+  const ranked = await rank({ mood, rated, available });
   const validIds = new Set(available.map((c) => c.id));
   const result: RecsResult = {
     generatedAt: new Date().toISOString(),
     mood,
-    scope,
     summary: ranked.summary,
     picks: ranked.picks.filter((p) => validIds.has(p.id)).slice(0, PICKS),
   };
-  await setSetting(recsKey(userId, scope), result);
+  await setSetting(RECS_KEY, result);
   return result;
 }
 
 type RankInput = {
-  userId: string;
-  scope: Scope;
   mood: string;
   rated: Awaited<ReturnType<typeof listEntries>>;
   available: Candidate[];
@@ -156,7 +148,7 @@ Favour titles that match the specific qualities they praise in their notes and l
 
 For each pick, write one short sentence (max 25 words) explaining why, referring to titles they rated where relevant. Speak to them directly ("you"). No hype words. Only use ids from the candidate list.`;
 
-async function rank({ userId, scope, mood, rated, available }: RankInput): Promise<{ summary: string; picks: Pick[] }> {
+async function rank({ mood, rated, available }: RankInput): Promise<{ summary: string; picks: Pick[] }> {
   if (process.env.TMDB_MOCK === "1" && !process.env.ANTHROPIC_API_KEY) {
     return {
       summary: "Mock ranking (no ANTHROPIC_API_KEY set).",
@@ -167,17 +159,13 @@ async function rank({ userId, scope, mood, rated, available }: RankInput): Promi
     };
   }
 
-  const who =
-    scope === "both"
-      ? `Recommend for ${HOUSEHOLD.map((u) => u.name).join(" and ")} to watch together.`
-      : `Recommend for ${userName(userId)}.`;
+  const who = `Recommend for ${HOME.name}, a couple who watch together.`;
 
   const history = rated
     .map((e) => {
-      const person = scope === "both" ? `${userName(e.userId)}: ` : "";
       const note = e.note ? ` | note: "${e.note}"` : "";
       const genres = e.title.genres?.length ? ` [${e.title.genres.join(", ")}]` : "";
-      return `- ${person}${e.title.title} (${e.title.mediaType === "tv" ? "series" : "movie"}, ${e.title.year ?? "?"})${genres}: ${RATING_WORD[e.rating as 1 | 2 | 3 | 4]}${note}`;
+      return `- ${e.title.title} (${e.title.mediaType === "tv" ? "series" : "movie"}, ${e.title.year ?? "?"})${genres}: ${RATING_WORD[e.rating as 1 | 2 | 3 | 4]}${note}`;
     })
     .join("\n");
 

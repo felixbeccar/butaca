@@ -43,6 +43,13 @@
       "when": 1793466109867,
       "tag": "0005_arrivals",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1793466631012,
+      "tag": "0006_merge_household",
+      "breakpoints": true
     }
   ]
 }

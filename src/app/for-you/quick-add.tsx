@@ -5,7 +5,7 @@ import Link from "next/link";
 import { setStatus } from "@/app/actions";
 import { titleHref } from "@/components/title-card";
 
-export function QuickAdd({ titleId, together }: { titleId: string; together: boolean }) {
+export function QuickAdd({ titleId }: { titleId: string }) {
   const [pending, start] = useTransition();
   const [added, setAdded] = useState(false);
 
@@ -21,7 +21,7 @@ export function QuickAdd({ titleId, together }: { titleId: string; together: boo
           disabled={pending}
           onClick={() =>
             start(async () => {
-              await setStatus(titleId, "watchlist", together);
+              await setStatus(titleId, "watchlist");
               setAdded(true);
             })
           }

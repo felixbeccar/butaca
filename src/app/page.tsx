@@ -60,7 +60,6 @@ async function Tonight({ searchParams }: { searchParams: Promise<Params> }) {
   const fresh = new Map((await refreshStaleProviders(groups.map((g) => g.title))).map((t) => [t.id, t]));
   groups = groups.map((g) => ({ ...g, title: fresh.get(g.title.id) ?? g.title }));
 
-  if (params.who === "me") groups = groups.filter((g) => g.who.includes(me));
   if (params.type === "movie" || params.type === "tv") groups = groups.filter((g) => g.title.mediaType === params.type);
   if (params.len === "short") groups = groups.filter((g) => isShort(g.title));
 
@@ -83,7 +82,6 @@ async function Tonight({ searchParams }: { searchParams: Promise<Params> }) {
       mediaType={g.title.mediaType}
       mine={g.mine.map((p) => p.name)}
       other={g.other.map((p) => p.name)}
-      who={g.who}
       subtitle={g.title.runtime ? `${g.title.runtime}m` : undefined}
     />
   );
@@ -91,7 +89,6 @@ async function Tonight({ searchParams }: { searchParams: Promise<Params> }) {
   return (
     <>
       <div className="flex flex-wrap gap-2">
-        <FilterChips basePath="/" params={params} name="who" options={[{ value: "us", label: "Both of us" }, { value: "me", label: "Just me" }]} />
         <FilterChips basePath="/" params={params} name="type" options={[{ value: "all", label: "All" }, { value: "movie", label: "Movies" }, { value: "tv", label: "Series" }]} />
         <FilterChips basePath="/" params={params} name="len" options={[{ value: "any", label: "Any length" }, { value: "short", label: "Short" }]} />
       </div>

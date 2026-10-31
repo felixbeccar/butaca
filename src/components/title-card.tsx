@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { Status } from "@/db/schema";
-import { userName } from "@/lib/config";
 import { Poster } from "./poster";
 import { ServiceBadges } from "./service-badges";
 
@@ -25,7 +24,6 @@ export function TitleCard({
   mediaType,
   mine,
   other,
-  who,
   rating,
   subtitle,
 }: {
@@ -36,7 +34,6 @@ export function TitleCard({
   mediaType: "movie" | "tv";
   mine: string[];
   other?: string[];
-  who?: string[]; // user ids that have this on their list
   rating?: number | null;
   subtitle?: string;
 }) {
@@ -47,11 +44,6 @@ export function TitleCard({
         {rating ? (
           <span className="absolute right-1.5 top-1.5 rounded-full bg-black/70 px-1.5 py-0.5 text-xs">
             {RATING_EMOJI[rating as 1 | 2 | 3 | 4]}
-          </span>
-        ) : null}
-        {who && who.length > 0 ? (
-          <span className="absolute left-1.5 top-1.5 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-medium">
-            {who.length > 1 ? "Both" : userName(who[0])}
           </span>
         ) : null}
       </div>

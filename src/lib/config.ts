@@ -1,20 +1,15 @@
 export const REGION = process.env.WATCH_REGION ?? "ES";
 export const LANGUAGE = process.env.TMDB_LANGUAGE ?? "en-US";
 
-export const HOUSEHOLD = [
-  { id: "felix", name: "Felix" },
-  { id: "ceci", name: "Ceci" },
-] as const;
+// One shared account for the household. Everything (lists, ratings,
+// recommendations) is "ours".
+export const HOME = { id: "home", name: "Felix & Ceci" } as const;
+export const HOUSEHOLD = [HOME] as const;
 
-export type UserId = (typeof HOUSEHOLD)[number]["id"];
+export type UserId = typeof HOME.id;
 
-export function otherUser(id: string) {
-  return HOUSEHOLD.find((u) => u.id !== id)!;
-}
-
-export function userName(id: string) {
-  return HOUSEHOLD.find((u) => u.id === id)?.name ?? id;
-}
+// Before the merge each of us had an account; their sessions still work.
+export const LEGACY_USER_IDS = ["felix", "ceci"];
 
 export const TMDB_IMG = "https://image.tmdb.org/t/p";
 

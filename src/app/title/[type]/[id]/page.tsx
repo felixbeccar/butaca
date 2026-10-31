@@ -1,12 +1,11 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getUserId } from "@/lib/auth";
-import { otherUser, TMDB_IMG, userName } from "@/lib/config";
+import { TMDB_IMG } from "@/lib/config";
 import { ensureTitle, entriesForTitle, getMyServiceIds, getMyServices } from "@/lib/data";
 import { serviceKey, serviceSearchUrl, splitProviders, titleProviders } from "@/lib/services";
 import { Poster } from "@/components/poster";
 import { ServiceBadge } from "@/components/service-badges";
-import { RATING_EMOJI, STATUS_LABEL } from "@/components/title-card";
 import { AvailabilityFix } from "./availability-fix";
 import { TitleActions } from "./title-actions";
 
@@ -29,8 +28,6 @@ async function TitleView({ params }: { params: Promise<{ type: string; id: strin
   const [entries, myIds, services] = await Promise.all([entriesForTitle(title.id), getMyServiceIds(), getMyServices()]);
   const { mine, other } = splitProviders(titleProviders(title), myIds);
   const myEntry = entries.find((e) => e.userId === me) ?? null;
-  const theirs = entries.find((e) => e.userId !== me) ?? null;
-  const partner = otherUser(me);
 
   const meta = [
     title.mediaType === "tv" ? "Series" : "Movie",
@@ -66,12 +63,6 @@ async function TitleView({ params }: { params: Promise<{ type: string; id: strin
               ))}
             </div>
           )}
-          {theirs && (
-            <p className="text-sm">
-              <span className="text-muted">{userName(theirs.userId)}:</span> {STATUS_LABEL[theirs.status]}
-              {theirs.rating ? ` ${RATING_EMOJI[theirs.rating]}` : ""}
-            </p>
-          )}
         </div>
       </div>
 
@@ -81,7 +72,6 @@ async function TitleView({ params }: { params: Promise<{ type: string; id: strin
         rating={myEntry?.rating ?? null}
         note={myEntry?.note ?? ""}
         recommendedBy={myEntry?.recommendedBy ?? ""}
-        partnerName={partner.name}
       />
 
       <section className="space-y-3">

@@ -4,19 +4,17 @@ import { useState } from "react";
 import Link from "next/link";
 import Papa from "papaparse";
 import { importBatch, type ImportResult } from "@/app/actions";
-import { HOUSEHOLD, type UserId } from "@/lib/config";
 import { parseHistory, type ImportItem } from "@/lib/netflix";
 import { titleHref } from "@/components/title-card";
 
 type Rows = Record<string, string>[];
 const BATCH = 15;
 
-export function ImportFlow({ me }: { me: UserId }) {
+export function ImportFlow() {
   const [rows, setRows] = useState<Rows | null>(null);
   const [profiles, setProfiles] = useState<string[]>([]);
   const [profile, setProfile] = useState<string | undefined>();
   const [items, setItems] = useState<ImportItem[]>([]);
-  const [forUser, setForUser] = useState<UserId>(me);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [result, setResult] = useState<ImportResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -54,7 +52,7 @@ export function ImportFlow({ me }: { me: UserId }) {
     setProgress({ done: 0, total });
     for (let i = 0; i < total; i += BATCH) {
       try {
-        const r = await importBatch(items.slice(i, i + BATCH), forUser);
+        const r = await importBatch(items.slice(i, i + BATCH));
         acc.matched.push(...r.matched);
         acc.unmatched.push(...r.unmatched);
       } catch {
@@ -91,16 +89,6 @@ export function ImportFlow({ me }: { me: UserId }) {
               </div>
             </div>
           )}
-          <div className="space-y-2">
-            <p className="text-sm text-muted">Import into</p>
-            <div className="flex gap-2">
-              {HOUSEHOLD.map((u) => (
-                <button key={u.id} onClick={() => setForUser(u.id)} className={`rounded-full px-4 py-1.5 text-sm ${forUser === u.id ? "bg-accent text-accent-ink" : "bg-surface-2"}`}>
-                  {u.name}
-                </button>
-              ))}
-            </div>
-          </div>
           <p className="text-sm">
             Found <strong>{items.length}</strong> titles: {series} series, {items.length - series} movies or unclear.
           </p>

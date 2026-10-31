@@ -2,11 +2,9 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getUserId } from "@/lib/auth";
-import { HOUSEHOLD, otherUser } from "@/lib/config";
 import { countUnrated, ensureTitle, getMyServiceIds, parseTitleKey } from "@/lib/data";
-import { getSavedRecs, type Scope } from "@/lib/recs";
+import { getSavedRecs } from "@/lib/recs";
 import { splitProviders, titleProviders } from "@/lib/services";
-import { FilterChips } from "@/components/filter-chips";
 import { Poster } from "@/components/poster";
 import { ServiceBadges } from "@/components/service-badges";
 import { titleHref } from "@/components/title-card";
@@ -16,21 +14,20 @@ import { RecsForm } from "./recs-form";
 export const metadata: Metadata = { title: "For you" };
 export const maxDuration = 120; // ranking with Claude can take ~30s
 
-export default function ForYouPage({ searchParams }: PageProps<"/for-you">) {
+export default function ForYouPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">For you</h1>
       <Suspense fallback={<div className="h-40 animate-pulse rounded-2xl bg-surface" />}>
-        <ForYou searchParams={searchParams as Promise<{ who?: string }>} />
+        <ForYou />
       </Suspense>
     </div>
   );
 }
 
-async function ForYou({ searchParams }: { searchParams: Promise<{ who?: string }> }) {
-  const [me, params] = await Promise.all([getUserId(), searchParams]);
-  const scope: Scope = params.who === "me" ? "me" : "both";
-  const [saved, myIds, unrated] = await Promise.all([getSavedRecs(me, scope), getMyServiceIds(), countUnrated(me)]);
+async function ForYou() {
+  const me = await getUserId();
+  const [saved, myIds, unrated] = await Promise.all([getSavedRecs(), getMyServiceIds(), countUnrated(me)]);
 
   const picks = saved
     ? (
@@ -46,22 +43,13 @@ async function ForYou({ searchParams }: { searchParams: Promise<{ who?: string }
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <FilterChips
-          basePath="/for-you"
-          params={params}
-          name="who"
-          options={[
-            { value: "both", label: `With ${otherUser(me).name}` },
-            { value: "me", label: "Just me" },
-          ]}
-        />
+      <div className="flex justify-end">
         <Link href="/rate" className="text-sm text-muted underline underline-offset-2">
           Rate more{unrated > 0 ? ` (${unrated} waiting)` : ""}
         </Link>
       </div>
 
-      <RecsForm scope={scope} lastMood={saved?.mood ?? ""} hasResults={!!saved} />
+      <RecsForm lastMood={saved?.mood ?? ""} hasResults={!!saved} />
 
       {saved && (
         <section className="space-y-4">
@@ -86,7 +74,7 @@ async function ForYou({ searchParams }: { searchParams: Promise<{ who?: string }
                     <p className="text-sm leading-snug text-text/90">{p.reason}</p>
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                       <ServiceBadges mine={mine.map((x) => x.name)} />
-                      <QuickAdd titleId={p.id} together={scope === "both"} />
+                      <QuickAdd titleId={p.id} />
                     </div>
                   </div>
                 </li>
@@ -94,8 +82,7 @@ async function ForYou({ searchParams }: { searchParams: Promise<{ who?: string }
             })}
           </ul>
           <p className="text-xs text-muted">
-            Generated {new Date(saved.generatedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Madrid" })}
-            {scope === "both" ? ` for ${HOUSEHOLD.map((u) => u.name).join(" & ")}` : ""}.
+            Generated {new Date(saved.generatedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Madrid" })}.
           </p>
         </section>
       )}

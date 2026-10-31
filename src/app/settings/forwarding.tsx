@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { getUserId } from "@/lib/auth";
-import { userName } from "@/lib/config";
 import { getUserEmails } from "@/lib/data";
 import { recentInbound } from "@/lib/inbound";
 import { titleHref } from "@/components/title-card";
@@ -19,7 +18,7 @@ export async function Forwarding() {
           <a href={`mailto:${address}`} className="font-semibold text-accent">
             {address}
           </a>
-          . They land on both lists; put &quot;solo&quot; in the subject for just yours.
+          . They go straight onto our list.
         </p>
       ) : (
         <p className="text-sm text-muted">Forwarding address not set up yet.</p>
@@ -32,7 +31,7 @@ export async function Forwarding() {
             {recent.map((r) => (
               <li key={r.id} className="space-y-0.5">
                 <p className="truncate">
-                  <span className="text-muted">{r.userId ? userName(r.userId) : r.from}:</span> {r.subject || "(no subject)"}
+                  <span className="text-muted">{r.from.replace(/\s*<.*>$/, "")}:</span> {r.subject || "(no subject)"}
                 </p>
                 <p className="text-xs text-muted">
                   {r.status === "ignored" && "Ignored: sender isn't one of your forwarding addresses."}
