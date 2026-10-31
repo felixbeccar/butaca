@@ -137,9 +137,12 @@ public class MainActivity extends Activity {
 
             if (url != null && url.length() > 0) {
                 try {
+                    if ("netflix".equals(service)) url = netflixUrl(url);
                     Intent view = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
                     view.setPackage(pkg);
-                    view.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    // CLEAR_TASK: if the app is already open it would otherwise just
+                    // come back to where it was and ignore the link.
+                    view.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                     if ("netflix".equals(service)) view.putExtra("source", "30");
                     startActivity(view);
                     return "opened";
@@ -179,6 +182,12 @@ public class MainActivity extends Activity {
         public String version() {
             return BuildInfo.VERSION;
         }
+    }
+
+    /** Netflix's TV app handles /watch/<id> links (as Google TV's own search uses). */
+    static String netflixUrl(String url) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?:title|watch)/(\\d+)").matcher(url);
+        return m.find() ? "https://www.netflix.com/watch/" + m.group(1) : url;
     }
 
     Intent launchIntent(String pkg) {

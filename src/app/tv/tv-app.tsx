@@ -28,6 +28,7 @@ export type TvRow = { key: string; title: string; items: TvItem[]; refreshable?:
 type Bridge = {
   open(service: string, url: string, title: string): string;
   search(title: string): string;
+  version?(): string;
 };
 declare global {
   interface Window {
@@ -113,7 +114,7 @@ export function TvApp({ rows: initialRows }: { rows: TvRow[] }) {
     for (const link of o.links ?? []) {
       list.push({
         label: `Play on ${serviceStyle(link.name).label}`,
-        hint: link.url ? undefined : "Opens the app; the title may need finding",
+        hint: link.url ? "Opens the title directly" : "No direct link: opens the app's home screen",
         action: { kind: "play", link },
       });
     }
@@ -344,12 +345,15 @@ export function TvApp({ rows: initialRows }: { rows: TvRow[] }) {
                     }`}
                   >
                     {a.label}
-                    {a.hint && i === overlay.focus && <span className="block text-[1.1rem] font-normal opacity-80">{a.hint}</span>}
+                    {a.hint && <span className="block text-[1.1rem] font-normal opacity-70">{a.hint}</span>}
                   </li>
                 ))}
               </ul>
             )}
             {overlay.message && <p className="text-[1.3rem] text-red-300">{overlay.message}</p>}
+            {typeof window !== "undefined" && window.ButacaTV?.version && (
+              <p className="text-right text-[1rem] text-muted">TV app {window.ButacaTV.version()}</p>
+            )}
           </div>
         </div>
       )}
