@@ -1,5 +1,9 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { after } from "next/server";
+import { listPending, retryPending } from "@/lib/pending";
+import { PendingList } from "@/components/pending-list";
+import { isRecentArrival } from "@/lib/arrival-window";
 import { getUserId } from "@/lib/auth";
 import { HOUSEHOLD } from "@/lib/config";
 import { countUnrated, getMyServiceIds, listEntries, refreshStaleProviders, type EntryWithTitle } from "@/lib/data";
@@ -21,15 +25,16 @@ export default function TonightPage({ searchParams }: PageProps<"/">) {
   );
 }
 
-type Group = { title: Title; who: string[]; watching: boolean; addedAt: number };
+type Group = { title: Title; who: string[]; watching: boolean; addedAt: number; firstAdded: number };
 
 function groupByTitle(entries: EntryWithTitle[]) {
   const map = new Map<string, Group>();
   for (const e of entries) {
-    const g = map.get(e.titleId) ?? { title: e.title, who: [], watching: false, addedAt: 0 };
+    const g = map.get(e.titleId) ?? { title: e.title, who: [], watching: false, addedAt: 0, firstAdded: Infinity };
     g.who.push(e.userId);
     g.watching ||= e.status === "watching";
     g.addedAt = Math.max(g.addedAt, e.addedAt.getTime());
+    g.firstAdded = Math.min(g.firstAdded, e.addedAt.getTime());
     map.set(e.titleId, g);
   }
   return [...map.values()].sort((a, b) => b.addedAt - a.addedAt);
@@ -42,11 +47,14 @@ function isShort(t: Title) {
 
 async function Tonight({ searchParams }: { searchParams: Promise<Params> }) {
   const [me, params] = await Promise.all([getUserId(), searchParams]);
-  const [entries, myIds, unrated] = await Promise.all([
+  const [entries, myIds, unrated, pending] = await Promise.all([
     listEntries(HOUSEHOLD.map((u) => u.id), ["watchlist", "watching"]),
     getMyServiceIds(),
     countUnrated(me),
+    listPending(),
   ]);
+  // Opening the app is also a chance to look again for unmatched titles.
+  after(() => retryPending(3).catch(() => {}));
 
   let groups = groupByTitle(entries);
   const fresh = new Map((await refreshStaleProviders(groups.map((g) => g.title))).map((t) => [t.id, t]));
@@ -58,7 +66,11 @@ async function Tonight({ searchParams }: { searchParams: Promise<Params> }) {
 
   const withSplit = groups.map((g) => ({ ...g, ...splitProviders(titleProviders(g.title), myIds) }));
   const watching = withSplit.filter((g) => g.watching);
-  const ready = withSplit.filter((g) => !g.watching && g.mine.length > 0);
+  const justArrived = withSplit.filter(
+    (g) => !g.watching && g.mine.length > 0 && isRecentArrival(g.title.availableSince, g.firstAdded),
+  );
+  const arrivedIds = new Set(justArrived.map((g) => g.title.id));
+  const ready = withSplit.filter((g) => !g.watching && g.mine.length > 0 && !arrivedIds.has(g.title.id));
   const elsewhere = withSplit.filter((g) => !g.watching && g.mine.length === 0);
 
   const card = (g: (typeof withSplit)[number]) => (
@@ -93,16 +105,24 @@ async function Tonight({ searchParams }: { searchParams: Promise<Params> }) {
         </Link>
       )}
 
-      {groups.length === 0 ? (
+      {groups.length === 0 && pending.length === 0 ? (
         <Empty />
       ) : (
         <>
+          {justArrived.length > 0 && <Section title="Just arrived on your services">{justArrived.map(card)}</Section>}
           {watching.length > 0 && <Section title="Continue watching">{watching.map(card)}</Section>}
           <Section title="Ready on your services" hint={ready.length === 0 ? "Nothing on your list is on your services right now." : undefined}>
             {ready.map(card)}
           </Section>
           {elsewhere.length > 0 && (
-            <Section title="On your list, not on your services">{elsewhere.map(card)}</Section>
+            <Section title="Waiting: not on your services yet">{elsewhere.map(card)}</Section>
+          )}
+          {pending.length > 0 && (
+            <section className="space-y-3">
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-muted">Still looking for</h2>
+              <p className="text-xs text-muted">Recommendations we couldn&apos;t find yet (often not released). Checked daily; added to your list once found.</p>
+              <PendingList items={pending.map((p) => ({ id: p.id, name: p.name, by: p.recommendedBy }))} />
+            </section>
           )}
         </>
       )}

@@ -10,5 +10,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!login|tv/connect|tv\\.apk|api/inbound|api/tv/pair|_next/static|_next/image|favicon.ico|icon|apple-icon|manifest).*)"],
+  matcher: ["/((?!login|tv/connect|tv\\.apk|api/inbound|api/tv/pair|api/cron|_next/static|_next/image|favicon.ico|icon|apple-icon|manifest).*)"],
 };

@@ -11,6 +11,7 @@ import { matchTitle } from "@/lib/match";
 import type { ImportItem } from "@/lib/netflix";
 import { generateRecs } from "@/lib/recs";
 import { approvePairing, normalizeCode } from "@/lib/pairing";
+import { removePending } from "@/lib/pending";
 
 export async function login(_prev: string | null, form: FormData): Promise<string | null> {
   const userId = String(form.get("user"));
@@ -179,5 +180,11 @@ export async function toggleServiceForTitle(titleId: string, providerId: number)
   await resolveTitle(titleId);
   const provider = (await getMyServices()).find((p) => p.id === providerId);
   if (provider) await toggleTitleService(titleId, provider);
+  refresh();
+}
+
+export async function dropPending(id: number) {
+  await getUserId();
+  await removePending(id);
   refresh();
 }

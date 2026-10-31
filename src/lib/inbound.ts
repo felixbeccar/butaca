@@ -6,6 +6,7 @@ import { HOUSEHOLD, otherUser, type UserId } from "./config";
 import { ensureTitle, entriesForTitle, getMyServiceIds, upsertEntry } from "./data";
 import { extractTitles, type ExtractImage } from "./extract";
 import { matchTitle } from "./match";
+import { addPending } from "./pending";
 import { splitProviders, titleProviders } from "./services";
 
 export type InboundMessage = {
@@ -70,6 +71,8 @@ export async function processInbound(msg: InboundMessage): Promise<{ userId: Use
     for (const x of extracted) {
       const hit = await matchTitle(x.title, x.type, x.year ?? undefined).catch(() => null);
       if (!hit) {
+        // Keep it: retried daily and added once it shows up (often pre-release).
+        await addPending({ name: x.title, year: x.year, kind: x.type, userIds: targets, recommendedBy: x.recommendedBy, note: x.note });
         result.notFound.push(x.title);
         continue;
       }
@@ -109,7 +112,7 @@ export function replyText(result: InboundResult, appUrl: string | null) {
   if (result.added.length) {
     lines.push("Added to your watchlist:");
     for (const a of result.added) {
-      const where = a.services.length ? `on ${a.services.join(", ")}` : "not on your services right now";
+      const where = a.services.length ? `on ${a.services.join(", ")}` : "not on your services yet (I'll tell you when it arrives)";
       lines.push(`• ${a.title}${a.year ? ` (${a.year})` : ""}: ${where}`);
     }
   }
@@ -117,7 +120,7 @@ export function replyText(result: InboundResult, appUrl: string | null) {
     lines.push("", "Already on your list:", ...result.alreadyHad.map((a) => `• ${a.title}`));
   }
   if (result.notFound.length) {
-    lines.push("", "Couldn't find:", ...result.notFound.map((n) => `• ${n}`));
+    lines.push("", "Couldn't find these yet. I'll keep looking and add them when they show up:", ...result.notFound.map((n) => `• ${n}`));
   }
   if (!lines.length) lines.push(result.error ?? "I couldn't spot any movies or series in that message.");
   if (appUrl) lines.push("", appUrl);

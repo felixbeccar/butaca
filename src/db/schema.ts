@@ -41,6 +41,8 @@ export const titles = sqliteTable("titles", {
   manualProviders: text("manual_providers", { mode: "json" }).$type<Provider[]>(),
   // Services TMDB lists that we've found aren't actually there.
   hiddenProviderIds: text("hidden_provider_ids", { mode: "json" }).$type<number[]>(),
+  // When it last went from "not on our services" to "on our services".
+  availableSince: integer("available_since", { mode: "timestamp" }),
   detailsUpdatedAt: integer("details_updated_at", { mode: "timestamp" }),
   providersUpdatedAt: integer("providers_updated_at", { mode: "timestamp" }),
   // Per-service links that open the title directly in each app (Watchmode).
@@ -123,3 +125,19 @@ export const tvPairings = sqliteTable("tv_pairings", {
   userId: text("user_id").references(() => users.id),
   expiresAt: integer("expires_at", { mode: "timestamp" }).notNull(),
 });
+
+// Recommendations we couldn't match to a title yet (often not released).
+// Retried in the background; added to the lists once found.
+export const pendingTitles = sqliteTable("pending_titles", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  name: text("name").notNull(),
+  year: integer("year"),
+  kind: text("kind", { enum: ["movie", "tv", "unknown"] }).notNull().default("unknown"),
+  userIds: text("user_ids", { mode: "json" }).$type<string[]>().notNull(),
+  recommendedBy: text("recommended_by"),
+  note: text("note"),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull().default(sql`(unixepoch())`),
+  lastTriedAt: integer("last_tried_at", { mode: "timestamp" }),
+});
+
+export type PendingTitle = typeof pendingTitles.$inferSelect;

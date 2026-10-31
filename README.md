@@ -11,6 +11,7 @@ Household watch tracker for Felix and Ceci: what we've watched, what's next, and
 - **For you**: Claude picks ~10 titles on our services from ratings + notes, optional mood, just me or both of us
 - **Forward to add**: email a recommendation, link or screenshot to the inbound address; Claude extracts the titles, they're added to both lists ("solo" in the subject for just the sender) and you get a reply with where each one streams
 - **TV app** (Google TV): watchlist, continue watching and picks on the TV; OK opens the title in Netflix / Prime / Apple TV / Movistar+. Signs in by scanning a QR code
+- **Waiting list**: titles not on our services yet are re-checked daily; when one arrives it shows under "Just arrived" and we both get an email. Recommendations that can't be matched yet (unreleased) are kept under "Still looking for" and retried daily
 - Installable on iPhone (Safari → Share → Add to Home Screen)
 
 ## Stack
@@ -34,6 +35,10 @@ npm run dev
 4. Deploy. Migrations run automatically at build time.
 
 Schema changes: edit `src/db/schema.ts`, run `npm run db:generate`, commit the new file in `drizzle/`.
+
+## Daily check
+
+`vercel.json` schedules `/api/cron/daily` every morning. Set `CRON_SECRET` in Vercel (any random string); Vercel sends it automatically. The digest email goes to the first forwarding address of each person.
 
 ## Forward-to-add setup (Resend)
 

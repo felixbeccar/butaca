@@ -55,7 +55,10 @@ function raw(f: Fixture) {
 }
 
 function providersOf(f: Fixture) {
-  return { results: { ES: { link: `https://www.themoviedb.org/${f.type}/${f.id}/watch?locale=ES`, flatrate: f.providers } } };
+  // TMDB_MOCK_ARRIVED=376867,... puts those titles on Movistar+ (to test arrivals)
+  const arrived = (process.env.TMDB_MOCK_ARRIVED ?? "").split(",").includes(String(f.id));
+  const flatrate = arrived ? [...f.providers, P.movistar] : f.providers;
+  return { results: { ES: { link: `https://www.themoviedb.org/${f.type}/${f.id}/watch?locale=ES`, flatrate } } };
 }
 
 function matches(f: Fixture, q: string) {

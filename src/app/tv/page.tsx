@@ -57,6 +57,7 @@ async function TvData() {
   const watching = listed.filter((g) => g.watching).map((g) => toItem(g.title, myIds, { status: "watching" }));
   const ready = listed
     .filter((g) => !g.watching)
+    .sort((a, b) => (b.title.availableSince?.getTime() ?? 0) - (a.title.availableSince?.getTime() ?? 0))
     .map((g) => toItem(g.title, myIds, { status: "watchlist" }))
     .filter((i) => i.services.length > 0);
 

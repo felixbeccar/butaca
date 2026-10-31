@@ -4,11 +4,13 @@ import { db } from "@/db";
 import { entries, settings, titles, users, type Entry, type Provider, type Status, type Title } from "@/db/schema";
 import { HOUSEHOLD } from "./config";
 import { getDetails, getProviders, listRegionProviders, type MediaType, type TitleDetails } from "./tmdb";
-import { isMyService } from "./services";
+import { isMyService, titleProviders } from "./services";
 
 const DAY = 24 * 60 * 60 * 1000;
 const DETAILS_TTL = 30 * DAY;
 const PROVIDERS_TTL = 3 * DAY;
+// Titles we're waiting on are checked more often.
+const WAITING_TTL = 1 * DAY;
 
 export function titleKey(mediaType: MediaType, tmdbId: number) {
   return `${mediaType}:${tmdbId}`;
@@ -42,6 +44,20 @@ function rowFromDetails(d: TitleDetails, now: Date) {
 }
 
 // Returns a cached title, fetching from TMDB when missing or stale.
+function onOurServices(t: Pick<Title, "providers" | "manualProviders" | "hiddenProviderIds">, myIds: number[] | null) {
+  return titleProviders(t).some((p) => isMyService(p, myIds));
+}
+
+// availableSince for a title after its providers change: set when it moves
+// onto our services, cleared when it leaves, untouched otherwise.
+function nextAvailableSince(before: Title | undefined, providers: Provider[], myIds: number[] | null): Date | null {
+  if (!before) return null; // brand new title: nothing was waiting on it
+  const was = onOurServices(before, myIds);
+  const now = onOurServices({ ...before, providers }, myIds);
+  if (!now) return null;
+  return was ? before.availableSince : new Date();
+}
+
 export async function ensureTitle(mediaType: MediaType, tmdbId: number): Promise<Title> {
   const id = titleKey(mediaType, tmdbId);
   const existing = await db.query.titles.findFirst({ where: eq(titles.id, id) });
@@ -54,7 +70,8 @@ export async function ensureTitle(mediaType: MediaType, tmdbId: number): Promise
   if (existing && fresh) return existing;
 
   try {
-    const row = rowFromDetails(await getDetails(mediaType, tmdbId), now);
+    const details = rowFromDetails(await getDetails(mediaType, tmdbId), now);
+    const row = { ...details, availableSince: nextAvailableSince(existing, details.providers, await getMyServiceIds()) };
     await db.insert(titles).values(row).onConflictDoUpdate({ target: titles.id, set: row });
     return {
       ...row,
@@ -73,8 +90,10 @@ export async function ensureTitle(mediaType: MediaType, tmdbId: number): Promise
 // list pages stay fast; anything left over is refreshed on later visits.
 export async function refreshStaleProviders(rows: Title[], max = 12): Promise<Title[]> {
   const now = Date.now();
+  const myIds = await getMyServiceIds();
+  const ttl = (t: Title) => (onOurServices(t, myIds) ? PROVIDERS_TTL : WAITING_TTL);
   const stale = rows
-    .filter((t) => !t.providersUpdatedAt || now - t.providersUpdatedAt.getTime() > PROVIDERS_TTL)
+    .filter((t) => !t.providersUpdatedAt || now - t.providersUpdatedAt.getTime() > ttl(t))
     .slice(0, max);
   if (stale.length === 0) return rows;
 
@@ -84,11 +103,12 @@ export async function refreshStaleProviders(rows: Title[], max = 12): Promise<Ti
       try {
         const { providers, link } = await getProviders(t.mediaType, t.tmdbId);
         const providersUpdatedAt = new Date();
+        const availableSince = nextAvailableSince(t, providers, myIds);
         await db
           .update(titles)
-          .set({ providers, providersLink: link, providersUpdatedAt })
+          .set({ providers, providersLink: link, providersUpdatedAt, availableSince })
           .where(eq(titles.id, t.id));
-        updated.set(t.id, { ...t, providers, providersLink: link, providersUpdatedAt });
+        updated.set(t.id, { ...t, providers, providersLink: link, providersUpdatedAt, availableSince });
       } catch {
         // keep stale data
       }
@@ -226,10 +246,20 @@ export async function getMyServices(): Promise<Provider[]> {
 export async function refreshProviders(titleId: string) {
   const key = parseTitleKey(titleId);
   if (!key) return;
-  const { providers, link } = await getProviders(key.mediaType, key.tmdbId);
+  const [{ providers, link }, existing, myIds] = await Promise.all([
+    getProviders(key.mediaType, key.tmdbId),
+    db.query.titles.findFirst({ where: eq(titles.id, titleId) }),
+    getMyServiceIds(),
+  ]);
   await db
     .update(titles)
-    .set({ providers, providersLink: link, providersUpdatedAt: new Date(), linksUpdatedAt: null })
+    .set({
+      providers,
+      providersLink: link,
+      providersUpdatedAt: new Date(),
+      linksUpdatedAt: null,
+      availableSince: nextAvailableSince(existing, providers, myIds),
+    })
     .where(eq(titles.id, titleId));
 }
 
