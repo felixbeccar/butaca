@@ -120,6 +120,15 @@ export function TvApp({ rows: initialRows }: { rows: TvRow[] }) {
   const actionsFor = useCallback((o: Overlay): { label: string; hint?: string; action: Action }[] => {
     const list: { label: string; hint?: string; action: Action }[] = [];
     for (const link of o.links ?? []) {
+      // Movistar+'s TV app accepts no outside links (tested): open it and search.
+      if (link.service === "movistar") {
+        list.push({
+          label: "Open Movistar+",
+          hint: `Movistar doesn't allow direct links. Search “${o.item.title}” there (the remote's mic works)`,
+          action: { kind: "play", link: { ...link, url: null } },
+        });
+        continue;
+      }
       list.push({
         label: `Play on ${serviceStyle(link.name).label}`,
         hint: link.url ? "Opens the title directly" : "No direct link: opens the app's home screen",
@@ -127,7 +136,7 @@ export function TvApp({ rows: initialRows }: { rows: TvRow[] }) {
       });
     }
     if (window.ButacaTV) list.push({ label: "Find on Google TV", action: { kind: "search" } });
-    if (window.ButacaTV?.canOpen && (o.links ?? []).some((l) => l.url)) {
+    if (window.ButacaTV?.canOpen && (o.links ?? []).some((l) => l.url && l.service !== "movistar")) {
       list.push({ label: "Check links", hint: "Shows which link formats each app accepts", action: { kind: "diag" } });
     }
     if (o.item.status !== "watching") list.push({ label: "Mark as watching", action: { kind: "status", status: "watching" } });
