@@ -2,6 +2,9 @@ package ai.felixventures.butaca.tv;
 
 import android.app.Activity;
 import android.app.SearchManager;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
@@ -185,6 +188,19 @@ public class MainActivity extends Activity {
                 }
             }
             return "error";
+        }
+
+        /** Puts text on the clipboard, e.g. a title to paste into an app's search. */
+        @JavascriptInterface
+        public String copy(final String text) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("title", text));
+                }
+            });
+            return "ok";
         }
 
         @JavascriptInterface

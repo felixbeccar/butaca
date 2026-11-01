@@ -30,6 +30,7 @@ type Bridge = {
   open(service: string, urls: string, title: string): string;
   search(title: string): string;
   version?(): string;
+  copy?(text: string): string;
   canOpen?(service: string, url: string): string;
   openUrl?(service: string, url: string): string;
   packageFor?(service: string): string;
@@ -124,7 +125,9 @@ export function TvApp({ rows: initialRows }: { rows: TvRow[] }) {
       if (link.service === "movistar") {
         list.push({
           label: "Open Movistar+",
-          hint: `Movistar doesn't allow direct links. Search “${o.item.title}” there (the remote's mic works)`,
+          hint: window.ButacaTV?.copy
+            ? `Movistar doesn't allow direct links. The title is copied: paste it in Movistar's search`
+            : `Movistar doesn't allow direct links. Search “${o.item.title}” there (the remote's mic works)`,
           action: { kind: "play", link: { ...link, url: null } },
         });
         continue;
@@ -167,6 +170,7 @@ export function TvApp({ rows: initialRows }: { rows: TvRow[] }) {
         case "play": {
           const { link } = action;
           let result = "opened";
+          if (link.service === "movistar") window.ButacaTV?.copy?.(item.title);
           if (window.ButacaTV) {
             result = window.ButacaTV.open(link.service, linkCandidates(link.service, link.url, link.alt).join("\n"), item.title);
           } else {
