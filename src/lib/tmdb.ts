@@ -187,21 +187,33 @@ export async function getRecommendations(mediaType: MediaType, id: number): Prom
   return data.results.map((r) => toResult(r, mediaType));
 }
 
-// Well-rated titles streaming on the given subscription providers in our region.
+// Titles streaming on the given subscription providers in our region.
+// "recent": popular and well rated, released in the last few years.
+// "top": best rated of all time (skews old).
 export async function discoverOnProviders(
   mediaType: MediaType,
   providerIds: number[],
+  mode: "recent" | "top",
   page = 1,
 ): Promise<SearchResult[]> {
   if (providerIds.length === 0) return [];
-  const data = await tmdbFetch<{ results: RawResult[] }>(`/discover/${mediaType}`, {
+  const params: Record<string, string> = {
     language: LANGUAGE,
     watch_region: REGION,
     with_watch_providers: providerIds.join("|"),
     with_watch_monetization_types: "flatrate",
-    sort_by: "vote_average.desc",
-    "vote_count.gte": mediaType === "movie" ? "800" : "300",
     page: String(page),
-  });
+  };
+  if (mode === "recent") {
+    const since = new Date(Date.now() - 3 * 365 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    params[mediaType === "movie" ? "primary_release_date.gte" : "first_air_date.gte"] = since;
+    params.sort_by = "popularity.desc";
+    params["vote_average.gte"] = "6.8";
+    params["vote_count.gte"] = mediaType === "movie" ? "150" : "60";
+  } else {
+    params.sort_by = "vote_average.desc";
+    params["vote_count.gte"] = mediaType === "movie" ? "800" : "300";
+  }
+  const data = await tmdbFetch<{ results: RawResult[] }>(`/discover/${mediaType}`, params);
   return data.results.map((r) => toResult(r, mediaType));
 }

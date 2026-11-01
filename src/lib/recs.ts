@@ -89,9 +89,12 @@ export async function generateRecs(mood: string): Promise<RecsResult> {
       ),
     ),
     Promise.all(
-      (["movie", "tv"] as const).flatMap((t) =>
-        [1, 2].map((page) => discoverOnProviders(t, serviceIds, page).catch(() => [])),
-      ),
+      // Mostly recent titles, plus one page of all-time best for variety.
+      (["movie", "tv"] as const).flatMap((t) => [
+        discoverOnProviders(t, serviceIds, "recent", 1).catch(() => []),
+        discoverOnProviders(t, serviceIds, "recent", 2).catch(() => []),
+        discoverOnProviders(t, serviceIds, "top", 1).catch(() => []),
+      ]),
     ),
   ]);
 
@@ -145,6 +148,8 @@ type RankInput = {
 const SYSTEM = `You recommend movies and series for a household in Spain. You receive their rating history (with personal notes, which are the strongest signal) and a list of candidate titles that are all available on their streaming services. Pick the best ${PICKS} candidates for them.
 
 Favour titles that match the specific qualities they praise in their notes and loved titles, not just the same genre. Avoid things resembling what they disliked. Mix movies and series unless the request says otherwise. If a mood or constraint is given, it overrides general taste.
+
+They prefer recent titles. Lean towards things released in the last few years; include at most 2 picks older than 10 years, and only when they're an unusually strong fit. If the request asks for classics or older films, ignore this.
 
 For each pick, write one short sentence (max 25 words) explaining why, referring to titles they rated where relevant. Speak to them directly ("you"). No hype words. Only use ids from the candidate list.`;
 
@@ -210,7 +215,7 @@ async function rank({ mood, rated, available }: RankInput): Promise<{ summary: s
     messages: [
       {
         role: "user",
-        content: `${who} Region: ${REGION}.\n\nRequest: ${mood.trim() || "No specific mood, just our best options."}\n\nRating history:\n${history || "(none yet)"}\n\nCandidates (id | title | type | year | overview):\n${list}`,
+        content: `${who} Region: ${REGION}. Current year: ${new Date().getFullYear()}.\n\nRequest: ${mood.trim() || "No specific mood, just our best options."}\n\nRating history:\n${history || "(none yet)"}\n\nCandidates (id | title | type | year | overview):\n${list}`,
       },
     ],
   });

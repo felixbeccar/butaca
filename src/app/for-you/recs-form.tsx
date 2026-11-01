@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { generateRecommendations } from "@/app/actions";
 
-const MOODS = ["Something light", "Under 2 hours", "A gripping series", "Make us laugh", "Something we'd never pick"];
+const MOODS = ["Something light", "Under 2 hours", "A gripping series", "Make us laugh", "A classic", "Something we'd never pick"];
 
 export function RecsForm({ lastMood, hasResults }: { lastMood: string; hasResults: boolean }) {
   const [error, action, pending] = useActionState(generateRecommendations, null);
