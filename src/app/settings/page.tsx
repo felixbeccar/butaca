@@ -46,7 +46,11 @@ export default function SettingsPage() {
       </section>
       <section className="space-y-3">
         <h2 className="text-sm font-semibold uppercase tracking-wider text-muted">Our services ({REGION})</h2>
-        <p className="text-sm text-muted">Shared by both of you. Used to decide what you can watch tonight.</p>
+        <p className="text-sm text-muted">Used to decide what you can watch tonight.</p>
+        <p className="text-sm text-muted">
+          Pay for a channel through Prime Video (e.g. HBO Max)? Tick its <strong className="text-text">Amazon Channel</strong> entry (under
+          &quot;Show all&quot;), not the standalone one: those titles then open in Prime Video.
+        </p>
         <Suspense fallback={<div className="h-64 animate-pulse rounded-2xl bg-surface" />}>
           <Services />
         </Suspense>

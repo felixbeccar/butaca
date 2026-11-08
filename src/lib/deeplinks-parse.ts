@@ -10,7 +10,8 @@ export function parseStreamingAvailability(show: unknown, region: string): Servi
   const options = (show as { streamingOptions?: Record<string, SaOption[]> })?.streamingOptions?.[region.toLowerCase()] ?? [];
   const out: ServiceLink[] = [];
   for (const o of options) {
-    if (o.type !== "subscription" && o.type !== "free") continue;
+    // "addon" = a channel bought through the service (e.g. HBO Max inside Prime Video).
+    if (o.type !== "subscription" && o.type !== "free" && o.type !== "addon") continue;
     const key = serviceKey(o.service?.name ?? "") ?? serviceKey(o.service?.id ?? "");
     const url = isUrl(o.videoLink) ? o.videoLink : isUrl(o.link) ? o.link : null;
     if (!key || !url || out.some((l) => l.service === key)) continue;

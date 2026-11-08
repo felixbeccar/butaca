@@ -35,7 +35,16 @@ export function splitProviders(providers: Provider[] | null, myIds: number[] | n
 }
 
 // Short label + brand colour for badges.
+// "HBO Max Amazon Channel" etc.: a channel subscribed through Prime Video,
+// watched inside the Prime Video app.
+export function isPrimeChannel(name: string) {
+  return /amazon channel/i.test(name);
+}
+
 export function serviceStyle(name: string): { label: string; className: string } {
+  if (isPrimeChannel(name)) {
+    return { label: `${name.replace(/\s*amazon channel/i, "")} (Prime)`, className: "bg-[#1399ff] text-white" };
+  }
   if (/netflix/i.test(name)) return { label: "Netflix", className: "bg-[#e50914] text-white" };
   if (/prime video/i.test(name)) return { label: "Prime", className: "bg-[#1399ff] text-white" };
   if (/apple tv/i.test(name)) return { label: "Apple TV", className: "bg-white text-black" };
@@ -49,6 +58,7 @@ export function serviceStyle(name: string): { label: string; className: string }
 // handle as universal links; real per-title deep links come in a later phase.
 export function serviceSearchUrl(name: string, title: string): string | null {
   const q = encodeURIComponent(title);
+  if (isPrimeChannel(name)) return `https://www.primevideo.com/search/ref=atv_nb_sr?phrase=${q}`;
   if (/netflix/i.test(name)) return `https://www.netflix.com/search?q=${q}`;
   if (/prime video/i.test(name)) return `https://www.primevideo.com/search/ref=atv_nb_sr?phrase=${q}`;
   if (/apple tv/i.test(name)) return `https://tv.apple.com/es/search?term=${q}`;
@@ -58,6 +68,7 @@ export function serviceSearchUrl(name: string, title: string): string | null {
 
 // Which of our four apps a provider name refers to (null for anything else).
 export function serviceKey(name: string): ServiceKey | null {
+  if (isPrimeChannel(name)) return "prime";
   if (/channel/i.test(name)) return null;
   if (/netflix/i.test(name)) return "netflix";
   if (/prime video|^prime$/i.test(name)) return "prime";

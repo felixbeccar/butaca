@@ -35,3 +35,16 @@ describe("parseWatchmode", () => {
     expect(parseWatchmode(sources, "ES")).toEqual([{ service: "prime", name: "Amazon Prime Video", url: "https://www.primevideo.com/detail/0ABC/" }]);
   });
 });
+
+describe("Prime Video channels", () => {
+  it("keeps add-on links (e.g. HBO Max bought through Prime) as Prime links", () => {
+    const show = {
+      streamingOptions: {
+        es: [{ service: { id: "prime", name: "Prime Video" }, type: "addon", addon: { id: "hbomaxes", name: "HBO Max" }, link: "https://app.primevideo.com/detail?gti=amzn1.dv.gti.x" }],
+      },
+    };
+    expect(parseStreamingAvailability(show, "ES")).toEqual([
+      { service: "prime", name: "Prime Video", url: "https://app.primevideo.com/detail?gti=amzn1.dv.gti.x" },
+    ]);
+  });
+});

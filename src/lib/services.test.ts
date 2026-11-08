@@ -13,3 +13,13 @@ describe("titleProviders", () => {
     expect(titleProviders({ providers: [netflix], manualProviders: [netflix] })).toEqual([netflix]);
   });
 });
+
+import { serviceKey, serviceStyle } from "./services";
+
+describe("Prime Video channels", () => {
+  it("open in Prime Video and are labelled as such", () => {
+    expect(serviceKey("HBO Max Amazon Channel")).toBe("prime");
+    expect(serviceStyle("HBO Max Amazon Channel").label).toBe("HBO Max (Prime)");
+    expect(serviceKey("HBO Max")).toBeNull();
+  });
+});
