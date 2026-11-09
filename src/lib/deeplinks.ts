@@ -1,20 +1,29 @@
 import "server-only";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { titles, type ServiceLink, type Title } from "@/db/schema";
+import { titles, type ServiceKey, type ServiceLink, type Title } from "@/db/schema";
 import { REGION } from "./config";
 import { isUrl, parseStreamingAvailability, parseWatchmode } from "./deeplinks-parse";
 import { serviceKey, titleProviders } from "./services";
 
-const TTL = 7 * 24 * 60 * 60 * 1000;
+const DAY = 24 * 60 * 60 * 1000;
+const TTL = 7 * DAY;
+// A service of ours with no link yet: try again sooner.
+const MISSING_TTL = 1 * DAY;
+// Links saved before this were parsed without Prime Video channel support.
+const PARSER_UPDATED = Date.parse("2026-11-08T00:00:00Z");
 
 // Per-title links into each streaming app, cached on the title for a week.
 // Sources, in order: Streaming Availability API (free tier includes links),
 // then Watchmode (links only on paid plans).
-export async function getServiceLinks(title: Title): Promise<ServiceLink[]> {
+// `expected`: the services of ours the title is on, so a missing link is retried daily.
+export async function getServiceLinks(title: Title, expected: ServiceKey[] = []): Promise<ServiceLink[]> {
   const cached = title.links ?? null;
   const valid = cached?.every((l) => isUrl(l.url)) ?? false;
-  const fresh = title.linksUpdatedAt && Date.now() - title.linksUpdatedAt.getTime() < TTL;
+  const savedAt = title.linksUpdatedAt?.getTime() ?? 0;
+  const missing = expected.some((k) => !cached?.some((l) => l.service === k));
+  const ttl = missing ? MISSING_TTL : TTL;
+  const fresh = savedAt > PARSER_UPDATED && Date.now() - savedAt < ttl;
   if (cached && valid && fresh) return cached;
 
   let links: ServiceLink[] | null = null;

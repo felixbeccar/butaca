@@ -15,8 +15,10 @@ export async function GET(request: NextRequest) {
   if (!key) return NextResponse.json({ links: [] }, { status: 400 });
 
   const title = await ensureTitle(key.mediaType, key.tmdbId);
-  const [direct, myIds] = await Promise.all([getServiceLinks(title), getMyServiceIds()]);
-  const { mine } = splitProviders(titleProviders(title), myIds);
+  const { mine } = splitProviders(titleProviders(title), await getMyServiceIds());
+  // Movistar+ accepts no outside links, so don't count it as missing one.
+  const expected = [...new Set(mine.map((p) => serviceKey(p.name)).filter((k) => k && k !== "movistar"))] as ServiceKey[];
+  const direct = await getServiceLinks(title, expected);
 
   const links: TvLink[] = [];
   for (const p of mine) {
