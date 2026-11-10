@@ -212,9 +212,12 @@ public class MainActivity extends Activity {
     Intent viewIntent(String pkg, String url, String service) {
         Intent view = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
         view.setPackage(pkg);
-        // CLEAR_TASK: if the app is already open it would otherwise just come
-        // back to where it was and ignore the link.
-        view.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        // Netflix: CLEAR_TASK, or an open app just comes back to where it was
+        // and ignores the link. Prime Video: don't restart it. A cold start shows
+        // the profile picker and forgets the link, so an open app gets it instead.
+        int flags = Intent.FLAG_ACTIVITY_NEW_TASK;
+        if (!"prime".equals(service)) flags |= Intent.FLAG_ACTIVITY_CLEAR_TASK;
+        view.addFlags(flags);
         if ("netflix".equals(service)) view.putExtra("source", "30");
         return view;
     }

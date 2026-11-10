@@ -25,6 +25,7 @@ export function linkCandidates(service: string, url: string | null, alt?: string
       out.push(
         `https://app.primevideo.com/detail?asin=${asin}`,
         `https://watch.amazon.com/detail?asin=${asin}`,
+        `aiv://aiv/detail?asin=${asin}`,
         `https://www.primevideo.com/detail/${asin}`,
         `https://www.amazon.com/gp/video/detail/${asin}`,
       );
