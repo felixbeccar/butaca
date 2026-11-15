@@ -57,9 +57,11 @@ type Overlay = { item: TvItem; links: TvLink[] | null; focus: number; message: s
 
 const REFRESH_ID = "__refresh";
 
-// TV apps that ignore links from other apps (tested on the Sony): we can only
-// open them, so the title is copied to the clipboard to paste into their search.
-const NO_LINK_SERVICES = new Set(["movistar", "prime"]);
+// Titles we can only open the app for (tested on the Sony): Movistar+ ignores
+// links from other apps, and Prime can't open titles bought as a channel (HBO
+// Max via Prime). The title is copied to paste into the app's search.
+const NO_LINK_SERVICES = new Set(["movistar"]);
+const hasNoLink = (l: TvLink) => NO_LINK_SERVICES.has(l.service) || !!l.channel;
 
 function hue(s: string) {
   let h = 0;
@@ -125,7 +127,7 @@ export function TvApp({ rows: initialRows }: { rows: TvRow[] }) {
   const actionsFor = useCallback((o: Overlay): { label: string; hint?: string; action: Action }[] => {
     const list: { label: string; hint?: string; action: Action }[] = [];
     for (const link of o.links ?? []) {
-      if (NO_LINK_SERVICES.has(link.service)) {
+      if (hasNoLink(link)) {
         const app = serviceStyle(link.name).label;
         list.push({
           label: `Open ${app}`,
@@ -143,7 +145,7 @@ export function TvApp({ rows: initialRows }: { rows: TvRow[] }) {
       });
     }
     if (window.ButacaTV) list.push({ label: "Find on Google TV", action: { kind: "search" } });
-    if (window.ButacaTV?.canOpen && (o.links ?? []).some((l) => l.url && !NO_LINK_SERVICES.has(l.service))) {
+    if (window.ButacaTV?.canOpen && (o.links ?? []).some((l) => l.url && !hasNoLink(l))) {
       list.push({ label: "Check links", hint: "Shows which link formats each app accepts", action: { kind: "diag" } });
     }
     if (o.item.status !== "watching") list.push({ label: "Mark as watching", action: { kind: "status", status: "watching" } });
@@ -174,7 +176,7 @@ export function TvApp({ rows: initialRows }: { rows: TvRow[] }) {
         case "play": {
           const { link } = action;
           let result = "opened";
-          if (NO_LINK_SERVICES.has(link.service)) window.ButacaTV?.copy?.(item.title);
+          if (hasNoLink(link)) window.ButacaTV?.copy?.(item.title);
           if (window.ButacaTV) {
             result = window.ButacaTV.open(link.service, linkCandidates(link.service, link.url, link.alt).join("\n"), item.title);
           } else {

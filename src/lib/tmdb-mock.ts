@@ -7,6 +7,7 @@ const P = {
   disney: { provider_id: 337, provider_name: "Disney Plus", logo_path: null },
   hbo: { provider_id: 1899, provider_name: "HBO Max", logo_path: null },
   sky: { provider_id: 1773, provider_name: "SkyShowtime", logo_path: null },
+  hboPrime: { provider_id: 1899119, provider_name: "HBO Max Amazon Channel", logo_path: null },
 };
 
 type Fixture = {
@@ -36,6 +37,7 @@ const FIXTURES: Fixture[] = [
   { id: 915935, type: "movie", name: "Anatomy of a Fall", date: "2023-08-23", genres: ["Drama", "Mystery"], runtime: 152, vote: 7.6, providers: [P.movistar], overview: "A woman is suspected of her husband's murder." },
   { id: 545611, type: "movie", name: "Everything Everywhere All at Once", date: "2022-03-24", genres: ["Action", "Adventure", "Science Fiction"], runtime: 140, vote: 7.8, providers: [P.prime], overview: "A laundromat owner is swept into an insane multiverse adventure." },
   { id: 1022789, type: "movie", name: "Inside Out 2", date: "2024-06-11", genres: ["Animation", "Family", "Comedy"], runtime: 97, vote: 7.6, providers: [P.disney], overview: "Riley's mind headquarters is being demolished to make room for new Emotions." },
+  { id: 777001, type: "tv", name: "The Flores Massacre", date: "2024-05-01", genres: ["Drama"], runtime: 50, seasons: 1, vote: 7.2, providers: [P.hboPrime], overview: "A series available through HBO Max on Prime Video." },
   { id: 376867, type: "movie", name: "Moonlight", date: "2016-10-21", genres: ["Drama"], runtime: 111, vote: 7.4, providers: [], overview: "A young man's coming of age in Miami, told in three chapters." },
 ];
 
