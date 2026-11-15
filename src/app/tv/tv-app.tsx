@@ -57,6 +57,10 @@ type Overlay = { item: TvItem; links: TvLink[] | null; focus: number; message: s
 
 const REFRESH_ID = "__refresh";
 
+// TV apps that ignore links from other apps (tested on the Sony): we can only
+// open them, so the title is copied to the clipboard to paste into their search.
+const NO_LINK_SERVICES = new Set(["movistar", "prime"]);
+
 function hue(s: string) {
   let h = 0;
   for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360;
@@ -121,13 +125,13 @@ export function TvApp({ rows: initialRows }: { rows: TvRow[] }) {
   const actionsFor = useCallback((o: Overlay): { label: string; hint?: string; action: Action }[] => {
     const list: { label: string; hint?: string; action: Action }[] = [];
     for (const link of o.links ?? []) {
-      // Movistar+'s TV app accepts no outside links (tested): open it and search.
-      if (link.service === "movistar") {
+      if (NO_LINK_SERVICES.has(link.service)) {
+        const app = serviceStyle(link.name).label;
         list.push({
-          label: "Open Movistar+",
+          label: `Open ${app}`,
           hint: window.ButacaTV?.copy
-            ? `Movistar doesn't allow direct links. The title is copied: paste it in Movistar's search`
-            : `Movistar doesn't allow direct links. Search “${o.item.title}” there (the remote's mic works)`,
+            ? `${app} doesn't allow direct links. The title is copied: paste it in its search`
+            : `${app} doesn't allow direct links. Search “${o.item.title}” there (the remote's mic works)`,
           action: { kind: "play", link: { ...link, url: null } },
         });
         continue;
@@ -139,7 +143,7 @@ export function TvApp({ rows: initialRows }: { rows: TvRow[] }) {
       });
     }
     if (window.ButacaTV) list.push({ label: "Find on Google TV", action: { kind: "search" } });
-    if (window.ButacaTV?.canOpen && (o.links ?? []).some((l) => l.url && l.service !== "movistar")) {
+    if (window.ButacaTV?.canOpen && (o.links ?? []).some((l) => l.url && !NO_LINK_SERVICES.has(l.service))) {
       list.push({ label: "Check links", hint: "Shows which link formats each app accepts", action: { kind: "diag" } });
     }
     if (o.item.status !== "watching") list.push({ label: "Mark as watching", action: { kind: "status", status: "watching" } });
@@ -170,7 +174,7 @@ export function TvApp({ rows: initialRows }: { rows: TvRow[] }) {
         case "play": {
           const { link } = action;
           let result = "opened";
-          if (link.service === "movistar") window.ButacaTV?.copy?.(item.title);
+          if (NO_LINK_SERVICES.has(link.service)) window.ButacaTV?.copy?.(item.title);
           if (window.ButacaTV) {
             result = window.ButacaTV.open(link.service, linkCandidates(link.service, link.url, link.alt).join("\n"), item.title);
           } else {
